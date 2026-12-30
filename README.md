@@ -2,6 +2,10 @@
 
 Three 3D pages in plain HTML and JavaScript. No build step, no framework, no login. three.js 0.164.1 comes from the jsDelivr CDN through the import map in each page.
 
+Working on this with an AI? It should read `AGENTS.md` first, then `STATUS.md` and `TASTE.md`.
+
+Live: https://yehudah-del.github.io/reef-tanks/
+
 | page | what it is | starts in |
 |---|---|---|
 | `reef2.html` | Reef Room 2: a living coral reef tank | `src/main.js` |
@@ -11,9 +15,11 @@ Three 3D pages in plain HTML and JavaScript. No build step, no framework, no log
 `index.html` links to all three. The pages share `src/` and `models/`, so a change there can affect more than one page: check all three.
 
 ## Run it
-The pages load modules and models with `fetch`, so opening a file by double click does not work. Serve the folder:
+The pages load modules and models with `fetch`, so opening a file by double click does not work. With Node installed:
 
-    npx serve .        (or: python -m http.server 8000)
+    npm start          (then open http://localhost:8080)
+
+`npm run check` opens every page and reports errors; setup is in `AGENTS.md`.
 
 ## Where things are
 - `src/world.js`, `src/reefdesign.js`: corals, rocks and where they sit

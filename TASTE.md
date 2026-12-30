@@ -1,0 +1,55 @@
+# The owner's taste
+
+Read this before any visual work. The standard: someone sees it and says "wow", and it could pass for film of a real reef. "Better than last time" is not enough.
+
+If one of these words fits, it is not finished: cartoon, painted, low res, slab, plastic, harsh, dull, washed out, blown out, stiff, floppy, puppet, copied, splotch, buried, floating, jerky.
+
+## Look
+- It must read as a photograph of a living thing, also close up. Skins and shapes come from real photos, scans or photo-like pictures, not from noise or painted code. Code places, moves and lights.
+- Look at real photos of a part before you model it: mouth, hinge, teeth, edge.
+- Fine detail lives in sharp pictures and the relief made from them, not in extra geometry. It must not sparkle, pop or shimmer when moving.
+- Colours are bright and vivid but never glaring. Pale corals keep shaded hollows. Shade is darker, never bluer.
+- A coral's colour is its colour in clear light, not the blue-green cast of an underwater photo.
+- No visible repeats, stretched skins or streaks.
+- Fish have light on top and are darker below. Pale fish too.
+- Fish skins never look plastic. Eyes are not mirrors. No fish shows teeth, except the sharks.
+- Side fins are clear skin between firm rays: never a solid sheet, never invisible. A fish is drawn whole or not at all.
+- Creatures are one sculpted shape with one continuous skin.
+
+## Shape and place
+- Natural shapes only: never a plain dome, disc or perfect circle. Good from every side, below included.
+- Everything rests on something. Nothing floats, cuts into its neighbour, hangs over an edge or is sunk to hide its foot. Sea fans never cross.
+- Reef 2 is one fixed, designed scene. A few kinds repeat in drifts, rather than one of everything.
+- Colonies of one kind differ in size and shape. One colony has one colouring.
+- Things far away stand in the sand, never over a blue gap.
+- A colour complaint gets a colour fix. Never change an approved shape to solve it.
+
+## Movement
+- Every movement comes from real footage or a named source. If you do not know, use none, and say so.
+- Bodies bend where the muscles bend them, with a stiff skull. This matters most. Swimming speed follows the tail or fin strokes.
+- No nodding, no nose pointing up, no hanging dead still, no darting without cause.
+- Fish of one kind never move in step. Arms and legs never all do the same thing.
+- Lively, but calm: this is for relaxing. Small repeated beats look too fast, even at the real pace.
+- Do not overcorrect. "Too stiff" means measure how much, not make it loose.
+
+## Fish behaviour
+- Fish are the stars; corals and wood are their stage.
+- Each has a home and habits true to its kind. It should fool a marine biologist.
+- Fish are solid: never through coral, rock, wood or each other.
+- All kinds are present all the time.
+
+## Camera
+- Relax is about the fish: a slow diver drifting beside one calm fish, then on to another that lies ahead. Never the same lap twice, never tilting up and spinning, no jerks, no cuts.
+- Never rest on a view without fish. No fish, coral or corner hogs the time. Judge this on the first four minutes, on the phone.
+- Every new moving animal is treated like a fish by the camera: the same chance, tap to follow, no turn of its own.
+- Close-ups keep some water around the subject and never crop into a bare branch.
+- Explore is free swimming, like a game. Never add limits to where the viewer can go.
+- On the phone held sideways: not a wide lens, not much sand.
+
+## Light
+- One sun with a lit side and a shaded side, soft pools of light, dusk between them. Never even brightness everywhere, never flat electric blue.
+- Light on the sand and reef is small, soft patches that fade in place. In Reef 2: never lines, a net, or a pattern sliding one way.
+- Dark places keep some soft light, so shape and grain show.
+- Reef 2's colour stages are approved: blue, green (the longest), golden hour, moonlight, black night with glowing corals. Fish stay visible at night.
+- The Wreck: clear water, full colour, crisp, no grey-blue veil over near things.
+- New places reuse this approved light. Changes to approved light are shown to the owner first, as labelled pictures.
