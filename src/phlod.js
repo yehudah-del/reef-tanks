@@ -1,0 +1,49 @@
+// SIMPLER SHAPES WHEN SMALL (2026-12-22, owner on v212: "Not amazing it's 20 -25 fps"). At the phone's lowest sharpness more than half the drawing time is
+// shapes, not pixels (phonegpu --split), and most pieces drew every triangle at every distance. tools/phlod_build.mjs makes 1-4 lighter versions of each
+// piece's triangle list (same points, so no new pictures and no new vertex memory) with a MEASURED error; each frame each piece draws the lightest one
+// whose error stays under `px` screen pixels. All lists go into one file, models/phlod.bin. A piece whose shape is not in the file draws in full.
+export function geoKey(g) { if (g.userData.geoKey) return g.userData.geoKey;   // the same shape gives the same key on every load
+  const P = g.attributes.position, I = g.index; if (!P || !I) return null; let h = 2166136261; const add = (v) => { h = Math.imul(h ^ (v | 0), 16777619); };
+  for (let k = 0; k < 97; k++) { const i = Math.floor(k * (P.count - 1) / 96); add(Math.round(P.getX(i) * 1e3)); add(Math.round(P.getY(i) * 1e3)); add(Math.round(P.getZ(i) * 1e3)); add(I.getX(Math.floor(k * (I.count - 1) / 96))); }
+  return P.count + '_' + I.count + '_' + (h >>> 0).toString(36);
+}
+export const LOD = { keep: /favia/ /* computer: turned angular close up at the wider limit (v266) */, px: 1.0, on: true, stats: { meshes: 0, missed: [] } };
+// 2026-12-22 (owner: the corals "noticibaly change shape when the camera pans"): only FISH still pick by distance (they move). Everything that stands still gets ONE level for
+// good: the lightest whose error stays under E metres at the size of its biggest copy. His iPhone: every triangle of the reef costs only 1.7 ms more, so there is no need to switch.
+export async function installLod({ THREE, scene, renderer, camera, px, E, scaleOf, fix }) {
+  if (px) LOD.px = px; LOD.E = E || 0.012;
+  const still = (o, g) => { if (o._sc === undefined) { let k = 0; if (o.isInstancedMesh) { if (/^scan:/.test(o.name) && scaleOf) k = scaleOf(o.name.slice(5)); if (!k) { const M = o.instanceMatrix.array; for (let i = 0; i < M.length; i += 16) k = Math.max(k, Math.hypot(M[i], M[i + 1], M[i + 2])); } } else { const e = o.matrixWorld.elements; k = Math.hypot(e[0], e[1], e[2]); } o._sc = k || 1; }
+    const lv = g.userData.lv; let l = 0; const bb = g.boundingBox, own = LOD.E > 0.1 ? 1e9 : 0.02 * Math.hypot(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);   /* never more than 2 % of its own size: a small coral stays round close up */
+    while (l + 1 < lv.length && lv[l + 1][2] < own && lv[l + 1][2] * o._sc < LOD.E * (/^xentrunk$/.test(o.name) ? 0 : !fix && LOD.keep && LOD.keep.test(o.name) ? 0.012 / LOD.E : /^shelf$/.test(o.name) ? 0.35 : !fix && /wbush|tablec/.test(o.name) ? 0 /* computer: always the full round shape (2026-12-22) */ : /^bta$/.test(o.name) ? 0 /* both rooms since phone273: full, its from-where lists (rockfield.js) are made for that shape */ /* the pink bubble coral: its lighter shape turned the round bubbles into sharp shards (2026-12-22) */ : /^(shells|leatherbody|btacore|hostbody)$/.test(o.name) ? (LOD.two && o.name === "shells" ? 1 : 0.2) /* seen close up: within 4 mm */ : /mushrooms|wbush/.test(o.name) ? 0.55 : 1)   /* the white bush turns into spiky shards first */) l++; return (o._lv = l); };
+  const F2 = typeof window !== 'undefined' && (window.REEF2 || /[?&]v2=1/.test(location.search)) && !/[?&]phlod2=0/.test(location.search) ? 'models/phlod2' : 'models/phlod';   // Reef Room 2 has its own rocks, shells and carpet
+  LOD.two = F2 === 'models/phlod2';
+  const buf = await fetch(F2 + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).catch(() => fetch(F2 + '.wasm').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('phlod ' + r.status)))));
+  const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = (4 + hl + 3) & ~3;
+  const seen = new Set();
+  // ONE LIGHTER SHAPE FOR GOOD (2026-12-22, owner on v223: "only 30 fps"): the fixed levels of v221 put 587k triangles / 526k corners a frame through the phone (197k in v220); five corals with thousands of
+  // tips were 2/3 of it. tools/phfix_build.mjs: their points are moved, so tips stay round. Phones only; the piece never changes shape after loading.
+  if (fix) for (const FX of F2 === 'models/phlod2' ? ['models/phfix2', 'models/phfix'] : ['models/phfix']) { try { const fb = await fetch(FX + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).catch(() => fetch(FX + '.wasm').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('phfix ' + r.status))))), fl = (LOD.vbuf = fb, new DataView(fb).getUint32(0, true)), fh = JSON.parse(new TextDecoder().decode(new Uint8Array(fb, 4, fl))), f0 = (4 + fl + 3) & ~3; LOD.fixed ||= 0; LOD.views = fh._views; LOD.v0 = f0;
+    scene.traverse((o) => { const g = o.geometry; if (!o.isMesh || !g || !g.index || seen.has(g) || !/^scan:/.test(o.name)) return; const k = geoKey(g), h0 = fh[k], flip = h0 && h0.of, H = flip ? fh[h0.of] : h0; if (!H) return; seen.add(g); const A = H.big ? Uint32Array : Uint16Array, ix = new A(fb.slice(f0 + H.i, f0 + H.i + H.n * A.BYTES_PER_ELEMENT)); if (flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+      const V = new Uint32Array(fb, f0 + H.v, H.vn), Pn = new Float32Array(fb, f0 + H.p, H.vn * 3), Nn = new Int8Array(fb, f0 + H.nn, H.vn * 4), P = g.attributes.position, N = g.attributes.normal, sx = flip ? -1 : 1; /* the twin is the mirror image */ if (!P._fix) { P._fix = true; for (let i = 0; i < H.vn; i++) { P.setXYZ(V[i], sx * Pn[i * 3], Pn[i * 3 + 1], Pn[i * 3 + 2]); if (N) N.setXYZ(V[i], sx * Nn[i * 4] / 127, Nn[i * 4 + 1] / 127, Nn[i * 4 + 2] / 127); } P.needsUpdate = true; if (N) N.needsUpdate = true; }
+      g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, ix.length); LOD.fixed++; }); } catch (e) { LOD.fixErr = String(e); } }
+  const fit = (g) => { if (seen.has(g)) return; seen.add(g); if (!g.index || (g.groups && g.groups.length)) return; const fm = g.userData.film, n0 = g.index.count; if (n0 < 200 || g.drawRange.count !== Infinity) return; const H = head[geoKey(g)], flip = H && H.of, L = flip ? head[H.of] : H; if (!L) { if (n0 >= 3600) LOD.stats.missed.push(g.attributes.position.count + '/' + n0 / 3); return; }
+    const big = g.attributes.position.count > 65535, A = big ? Uint32Array : Uint16Array, own = L.map(([off, n]) => { const l = new (big ? Uint32Array : Uint16Array)(buf, base + off, n); return fm ? Array.from(l).concat(fm(l)) : l; }), tot = n0 + own.reduce((s, l) => s + l.length, 0), ix = new A(tot); ix.set(g.index.array); let o = n0; const lv = [[0, n0, 0]];
+    for (let q = 0; q < L.length; q++) { const err = L[q][2], n = own[q].length; ix.set(own[q], o); if (flip) for (let i = o; i < o + n; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }   // a mirrored twin: same points, triangles wound the other way
+      lv.push([o, n, err]); o += n; }
+    g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, n0); g.userData = { ...g.userData, lv };   /* its own record: a cloned shape shares its source's, and two conchs then used each other's lists (2026-12-25) */ g.computeBoundingBox(); };
+  // error on screen = the piece's error x its scale x pixels per metre at its nearest point
+  const pick = (o, g, cam) => { const lv = g.userData.lv, bb = g.boundingBox, C = cam.matrixWorld.elements; let k = 0;
+    const one = (e) => { const s = Math.hypot(e[0], e[1], e[2]) || 1e-6, x = C[12] - e[12], y = C[13] - e[13], z = C[14] - e[14], q = s * s;   // the eye in the piece's own frame, then its distance to the piece's box
+      const lx = (x * e[0] + y * e[1] + z * e[2]) / q, ly = (x * e[4] + y * e[5] + z * e[6]) / q, lz = (x * e[8] + y * e[9] + z * e[10]) / q, d = s * Math.hypot(Math.max(bb.min.x - lx, 0, lx - bb.max.x), Math.max(bb.min.y - ly, 0, ly - bb.max.y), Math.max(bb.min.z - lz, 0, lz - bb.max.z));
+      k = Math.max(k, s / Math.max(d, 0.1)); };
+    if (o.isInstancedMesh) { const M = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) { const a = i * 16; one(M.subarray(a, a + 16)); } } else one(o.matrixWorld.elements);   // instanced pieces here sit in an unmoved parent
+    const ppm = k * renderer.domElement.height * cam.projectionMatrix.elements[5] / 2, lim = LOD.px * (o.name === 'mushrooms' ? 0.5 : 1);   /* flat round discs show their corners first: pentagons at 4.5 px */
+    let l = 0; while (l + 1 < lv.length && lv[l + 1][2] * ppm < lim * (o._lv > l ? 1.15 : 1)) l++;   // 15 % slack before going back up: no flipping at the line
+    return (o._lv = l); };
+  // the blurred copy behind a close-up (src/softfocus.js, a third of the size): the lightest shape whose error is under LOD.far metres, less than the blur itself
+  const rough = (o, g, lv) => { if (o._sc === undefined) still(o, g); const k = o._sc || 1; let l = 0; while (l + 1 < lv.length && lv[l + 1][2] * k < LOD.far) l++; return l; };
+  const hook = (o) => { if (!o.isMesh || !o.geometry) return; fit(o.geometry); if (o._lodH) return; o._lodH = true; const b0 = o.onBeforeRender, a0 = o.onAfterRender;
+    o.onBeforeRender = function (r, s, cam, g, m, gr) { b0.call(this, r, s, cam, g, m, gr); const lv = g.userData.lv; if (!lv) return; const l = LOD.far ? rough(this, g, lv) : !LOD.on ? 0 : g.attributes.aSwim ? pick(this, g, cam) : still(this, g); g.drawRange.start = lv[l][0]; g.drawRange.count = lv[l][1]; };
+    o.onAfterRender = function (r, s, cam, g, m, gr) { const lv = g.userData.lv; if (lv) { g.drawRange.start = 0; g.drawRange.count = lv[0][1]; } a0.call(this, r, s, cam, g, m, gr); }; LOD.stats.meshes++; }; scene.traverse(hook); LOD.add = (o) => o.traverse(hook);   // fish that join later (src/latefish.js)
+  return LOD;
+}

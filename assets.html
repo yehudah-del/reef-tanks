@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reef Asset Viewer</title>
+<meta name="claude:search" content="Every fish, coral, shell, rock and wreck piece of the two reef tanks, one at a time in 3D. Pick a piece, drag to turn it and pinch to zoom; each is marked used or not used.">
+<style>
+:root{--deep:#04163f;--sea:#0a2a6e;--panel:#081f55;--line:#24468f;--ink:#f1f6ff;--soft:#b9cbf0;--sand:#ffd98a;--on:#5fe0b0;--off:#ffae7a}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.4 system-ui,"Segoe UI",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;touch-action:manipulation}:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+#app{display:grid;grid-template-columns:minmax(340px,430px) 1fr;height:100dvh}
+#side{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}
+header{padding:16px 16px 10px;display:grid;gap:10px}h1{margin:0;font-size:21px;font-weight:680;letter-spacing:-.01em}
+#q{width:100%;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--deep)}#q::placeholder{color:var(--soft)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row button{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}.row button[aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink);font-weight:600}
+#cats button{padding:0 11px;font-size:15px}#use{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}#use button{border:0;border-radius:0;padding:0 6px}#use button+button{border-left:1px solid var(--line)}
+#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 24px}
+h2{margin:16px 0 8px;font-size:15px;font-weight:640;color:var(--soft)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.card{display:block;text-align:left;padding:0;border-radius:10px;overflow:hidden;background:var(--deep);border:1px solid var(--line);min-width:0}.card[aria-current=true]{border-color:var(--sand);box-shadow:0 0 0 2px var(--sand)}
+.pic{display:block;aspect-ratio:4/3;background-color:#00174a;background-repeat:no-repeat}.card b{display:block;font-weight:560;font-size:14px;line-height:1.25;padding:7px 8px 2px;overflow-wrap:anywhere}
+.mark{display:flex;align-items:center;gap:6px;font-size:13px;padding:0 8px 8px;color:var(--on)}.mark::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}.mark.no{color:var(--off)}.mark.no::before{background:none;border:2px solid currentColor}
+#none{padding:30px 0;color:var(--soft)}
+#stage{position:relative;min-width:0;background:#00174a;overflow:hidden}#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#top{position:absolute;left:0;right:0;top:0;padding:14px 18px;display:flex;gap:12px;align-items:flex-start;pointer-events:none;background:linear-gradient(#00102fcc,#00102f00)}#top>*{pointer-events:auto}#who{flex:1;min-width:0;pointer-events:none}#who h3{margin:0;font-size:23px;line-height:1.2;font-weight:680}#who p{margin:3px 0 0;font-size:15px;color:var(--soft)}#who .mark{padding:4px 0 0;font-size:15px}
+.big{min-width:46px;min-height:46px;border-radius:12px;background:#0b2a78;border:1px solid #4a72c8;padding:0 14px;font-size:16px}
+#back{display:none}#bar{position:absolute;left:0;right:0;bottom:0;padding:30px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:7px;flex-wrap:wrap;justify-content:center;background:linear-gradient(#00102f00,#00102fcc);pointer-events:none}#bar>*{pointer-events:auto}#bar button[aria-pressed=true]{background:var(--sand);color:var(--deep);border-color:var(--sand)}
+#tip{position:absolute;left:50%;top:50%;transform:translate(-50%,90px);padding:9px 16px;border-radius:20px;background:#00102fd9;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .6s}#tip.gone{opacity:0}@media (prefers-reduced-motion:reduce){#tip{transition:none}}
+#wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:24px;background:#00174a}#wait .pic{width:min(300px,70vw);border-radius:12px}#wait p{margin:0;max-width:34ch}
+@media (max-width:820px){#app{grid-template-columns:1fr}#side{border:0}#stage{position:fixed;inset:0;display:none}.open #stage{display:block}#back{display:block}#cats{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}#bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;pointer-events:auto;padding-top:14px}#bar button{flex:none}header{padding-top:calc(12px + env(safe-area-inset-top))}#who h3{font-size:19px}#who p{font-size:14px}.big{padding:0 12px;min-height:44px}#top{padding:calc(12px + env(safe-area-inset-top)) 12px 12px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="side" aria-label="All pieces">
+    <header><h1>Reef Asset Viewer</h1><input id="q" type="search" placeholder="Find a piece" aria-label="Find a piece"><div id="use" class="row" role="group" aria-label="Used or not used"></div><div id="cats" class="row" role="group" aria-label="Category"></div></header>
+    <div id="list"></div>
+  </section>
+  <main id="stage"><div id="wait"><span class="pic" hidden></span><p>Loading the list…</p></div>
+    <div id="top" hidden><button id="back" class="big" aria-label="Back to the list">‹ List</button><div id="who"><h3></h3><p></p><span class="mark"></span></div><button id="prev" class="big" aria-label="Previous piece">‹</button><button id="next" class="big" aria-label="Next piece">›</button></div><div id="bar" hidden></div><div id="tip" class="gone"></div></main>
+</div>
+<script type="module">
+const $ = (s) => document.querySelector(s), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; }, D = await (await fetch('assets.json')).json();
+const CATS = [['all', 'All'], ['fish', 'Fish'], ['coral', 'Corals'], ['anem', 'Anemones'], ['shell', 'Shells'], ['rock', 'Rocks'], ['wreck', 'Ship'], ['growth', 'Wreck corals'], ['other', 'Other']].filter(([k]) => k === 'all' || D.items.some((i) => i.cat === k));
+let cat = 'all', use = 'all', cur = null, shown = D.items, frame = null, src = '', turn = 0, held = {};
+const press = (box, b) => { for (const c of box.children) c.setAttribute('aria-pressed', String(c === b)); };
+const chips = (box, L, fn, on) => L.forEach(([k, t], i) => { const b = el('button', { textContent: t, onclick: () => { press(box, b); fn(k); draw(); } }); b.setAttribute('aria-pressed', String(k === on)); box.append(b); });
+const N = (f) => D.items.filter(f).length; chips($('#use'), [['all', `All ${D.items.length}`], ['yes', `Used ${N((i) => i.used)}`], ['no', `Not used ${N((i) => !i.used)}`]], (k) => (use = k), 'all'); chips($('#cats'), CATS, (k) => (cat = k), 'all');
+const pic = (e, i) => { const { cols: c, rows: r } = D.sheet; e.style.backgroundImage = `url(${D.sheet.file})`; e.style.backgroundSize = `${c * 100}% ${r * 100}%`; e.style.backgroundPosition = `${c > 1 ? (i.t % c) / (c - 1) * 100 : 0}% ${r > 1 ? Math.floor(i.t / c) / (r - 1) * 100 : 0}%`; return e; }, mark = (e, i, long) => { e.className = 'mark' + (i.used ? '' : ' no'); e.textContent = i.used ? (long ? 'Used: ' + i.where.join(', ') : 'Used') : 'Not used' + (long && i.why ? ': ' + i.why : ''); return e; };
+function draw() { const w = $('#q').value.trim().toLowerCase(), L = $('#list'); shown = []; L.replaceChildren(); for (const [k, t] of CATS.slice(1)) { if (cat !== 'all' && cat !== k) continue; const I = D.items.filter((i) => i.cat === k && (use === 'all' || i.used === (use === 'yes')) && (!w || (i.name + ' ' + i.latin).toLowerCase().includes(w))); if (!I.length) continue; shown.push(...I); L.append(el('h2', { textContent: `${t} (${I.length})` }), el('div', { className: 'grid' }, ...I.map((i) => { const b = el('button', { className: 'card', onclick: () => open(i) }, pic(el('span', { className: 'pic' }), i), el('b', { textContent: i.name }), mark(el('span'), i)); b.dataset.id = i.id; if (i === cur) b.setAttribute('aria-current', 'true'); return b; }))); } if (!shown.length) L.append(el('p', { id: 'none', textContent: 'No piece matches. Clear the search or choose All.' })); L.scrollTop = 0; }
+$('#q').oninput = draw;
+const SAY = { room2: 'Opening the reef. This takes a little while once, then every reef piece opens at once.', wreck: 'Opening the wreck. This takes a little while once, then every wreck piece opens at once.', fish: 'Opening the fish…', file: 'Opening the piece…', page: 'Opening the piece…' };
+const waitFor = (f, my) => new Promise((ok, no) => { const t0 = Date.now(), k = setInterval(() => { if (my !== turn) { clearInterval(k); no(new Error('left')); } const s = f.contentWindow && f.contentWindow.stage; if (s && s.error) { clearInterval(k); no(new Error(s.error)); } else if (s && s.ready) { clearInterval(k); ok(s); } else if (Date.now() - t0 > 180000) { clearInterval(k); no(new Error('slow')); } }, 120); });
+async function open(i, quiet) { const my = ++turn; cur = i; if (!quiet) document.body.classList.add('open'); document.querySelectorAll('.card').forEach((c) => c.dataset.id === i.id ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')); $('#top').hidden = false; $('#who h3').textContent = i.name; $('#who p').textContent = i.latin; mark($('#who .mark'), i, true); const wait = $('#wait'), url = i.page, same = frame && src === url; $('#bar').hidden = true; wait.hidden = same; if (!same) { const p = wait.querySelector('.pic'); p.hidden = false; pic(p, i); wait.querySelector('p').textContent = SAY[i.stage]; }
+  if (!same) { if (frame) frame.remove(); frame = el('iframe', { src: url, title: i.name }); src = url; $('#stage').prepend(frame); }   // one stage at a time: a phone holds one tank, not two
+  try { const s = i.stage === 'page' ? { view: null } : await waitFor(frame, my); if (i.stage === 'page') await new Promise((r) => (frame.onload = r)); else await s.show(i.key); if (my !== turn) return; bar(s, i); wait.hidden = true; tip(); } catch (e) { if (my !== turn) return; console.error(e); wait.hidden = false; wait.querySelector('p').textContent = 'This piece did not open. Pick it again to retry.'; frame && frame.remove(); frame = null; src = ''; } }
+let told = false; const tip = () => { if (told) return; told = true; const t = $('#tip'); t.textContent = matchMedia('(pointer:coarse)').matches ? 'Drag to turn, pinch to zoom' : 'Drag to turn, scroll to zoom'; t.classList.remove('gone'); setTimeout(() => t.classList.add('gone'), 4200); };   // said once a visit
+function bar(s, i) { const B = $('#bar'); B.replaceChildren(); if (!s.view) return; const add = (t, fn) => { const b = el('button', { className: 'big', textContent: t }); b.onclick = () => fn(b); B.append(b); return b; }, flip = (b) => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); return v; }; const spin = add('Spin', (b) => s.spin(flip(b))); spin.setAttribute('aria-pressed', 'false'); s.spin(false); for (const n of i.id === 'scene-farreef' ? [] : ['Front', 'Back', 'Left', 'Right', 'Top', ...(s.noUnder ? [] : ['Under'])]) add(n, () => { s.spin(false); spin.setAttribute('aria-pressed', 'false'); s.view(n); }); if (s.extra) for (const n in s.extra) add(n, n === 'Bite' ? s.extra[n] : (b) => s.extra[n](flip(b))); B.hidden = false; }
+const go = (d) => { const L = shown.length ? shown : D.items, k = L.indexOf(cur); open(L[(k + d + L.length) % L.length]); const c = document.querySelector('.card[aria-current=true]'); c && c.scrollIntoView({ block: 'nearest' }); }; $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
+$('#back').onclick = () => { document.body.classList.remove('open'); turn++; if (matchMedia('(max-width:820px)').matches && frame) { frame.remove(); frame = null; src = ''; } };
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'Escape') $('#back').click(); });
+draw(); if (innerWidth > 820) open(D.items.find((i) => i.id === 'fish-emperor') || D.items[0], true); else $('#wait').hidden = true; window.viewer = { D, open, get cur() { return cur; }, get frame() { return frame; }, get busy() { return !$('#wait').hidden; } };
+</script>
+</body>
+</html>

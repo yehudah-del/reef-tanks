@@ -1,0 +1,45 @@
+{
+ "note": "solved shade for the finger scan pori0 (USNM 20929 Porites compressa angustisepta holotype; scan.js reads models/coral/<name minus digits>.json). Target ref/target/finger.png (Commons NOAA photo Porites compresa, Hawaii).",
+ "shade": {
+  "sat": 1.0,
+  "sat_old": 1.18,
+  "sat_museum": 0.45
+ },
+ "palette_note": "PALETTE SOLVE 2026-11-22 (ARRANGE rule 17): sat / val solved so this kind's on-screen median (tools/kindpal.mjs) matches its video counterpart (tools/piececol.py on ref/frames/t16); old values in models/coral/_sat_before/",
+ "detail_rank_try": {
+  "live": true,
+  "source": "ref/pics/finger/live_samoa.jpg (Porites cylindrica en Samoa, NPS photo - Larry Basch, public domain); python -P tools/coral_skin.py ref/pics/finger/live_samoa.jpg 480,110,660,290 pori0L --size 512 --flat 4; python -P tools/photo_detail.py models/coral_pori0L.png ref/target/finger_live.png models/coral/pori0_detail.png --tile_m 0.17 --vpx_m 0.000944 --enlarge 1",
+  "tile_m": 0.17,
+  "dscale": 1.691,
+  "k": 1.0,
+  "vscale": 1.0,
+  "blend_pow": 4,
+  "fade": 0.03,
+  "note": "builds/pori/ROUTE.md; k / vscale to be solved on screen",
+  "result": "2026-12-02 rank table over the dark photo: muddy camouflage blotches, polyps lost -> photo skin instead"
+ },
+ "photo": {
+  "live": true,
+  "source": "ref/pics/finger/live_samoa.jpg (Porites cylindrica en Samoa, NPS photo - Larry Basch, public domain) crop 480,110,660,290; python -P tools/coral_skin.py ... pori0L --size 512 --flat 4 -> models/coral/pori0_photo.png",
+  "tile_m": 0.105,
+  "tile_m_note": "photo polyp pitch ~18 px, finger ~210 px = ~12 polyps across a finger; our fingers ~0.17-0.2 model units -> 180 px tile = 10 polyps = 0.17 units (builds/pori/ROUTE.md) | pori1 (cocosensis, 2026-12-02): fingers 0.61x as thick (flat views, skeleton width p25 / height 0.111 vs 0.181) -> 0.105, same ~12 polyps across a finger; ?oldfinger uses this too",
+  "gain": 1.0,
+  "x50": 0.402,
+  "gamma": 2.0,
+  "k": 1.0,
+  "fade": 0.12,
+  "col": [
+   0.32664,
+   0.25773,
+   0.21327
+  ],
+  "tile_mean": [
+   0.32664,
+   0.25773,
+   0.21327
+  ],
+  "note": "col = the tile's own mean (linear): at median light the skin shows the living tissue's real colour; gamma 2 = colour x light",
+  "fade_note": "2026-12-02 in-tank close-up (shots/pori-live-cmp.jpg): fade 0.03 = polyps gone at 2 m, detail 0.096 (plastic); 0.06 = 0.139; k 1.6 = leopard speckle | pori1 (thinner fingers, smaller polyps): 0.06 = smooth plastic at 2 m (shots/pori1-fade.jpg); 0.12 keeps the polyps, shimmer 23.5 vs 18.6 (rock 48.6)",
+  "tile_m_pori0": 0.17
+ }
+}

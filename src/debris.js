@@ -1,0 +1,32 @@
+// REAL DEBRIS (2026-12-29, owner: 'you can do a much better job on the debris it's just procedural whatever'). Branch ends broken off the tank's own museum scans (tools/debris_build.mjs), in the reef rock's own
+// living skin, plus little shells from the real-picture shells. They gather in the bare gravel beds (the same sums as the sand's shader, seabed.js) and at the gardens' feet, half sunk. Reef Room 2; ?debris=0 = the old rods.
+import * as THREE from 'three';
+import { rockTops } from './rockskin.js';
+const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export const gravel = (x, y) => 1 - smooth(-0.95, -0.15, Math.sin(x * 0.93 + 1.4 * Math.sin(y * 0.61 + 0.8)) + 0.7 * Math.sin(y * 1.37 + 1.1 * Math.sin(x * 0.83)) + 0.35 * Math.sin(x * 2.9 - y * 2.3));
+const get = () => fetch('models/debris.bin').then((r) => r.ok ? r : fetch('models/debris.wasm')).catch(() => fetch('models/debris.wasm')).then((r) => { if (!r.ok) throw new Error('debris ' + r.status); return r.arrayBuffer(); });
+export async function buildDebris({ underwater, floorY, sandY, ok, frame, phone, gardens, keep = [], k = 1 }) {
+  const buf = await get(), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o = 4 + hl;
+  const read = (h) => ({ ...h, l: h.l.map((l) => ({ n: l.n, i: l.i, P: new Float32Array(buf, o + l.p, l.n * 3), N: new Float32Array(buf, o + l.nm, l.n * 3), U: new Float32Array(buf, o + l.u, l.n * 2), X: new Uint16Array(buf, o + l.x, l.i) })) });
+  const coral = head.filter((h) => h.kind === 'coral').map(read), shell = head.filter((h) => h.kind === 'shell').map(read);
+  let st = 90217; const R = () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296), nr = () => (R() + R() + R() - 1.5) * 1.15, sa = Math.sin(frame.a), ca = Math.cos(frame.a), W = (u, v) => [frame.x + u * ca + v * sa, frame.z - u * sa + v * ca];
+  const mk = () => ({ P: [], N: [], U: [], C: [], X: [[], [], [], []] }), A = mk(), B = mk(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), nx = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), done = [];
+  // sun-bleached bone, cream, grown-over pink and olive: multiplies the rock's own picture
+  const TINT = [[1.6, 1.6, 1.5], [1.3, 1.32, 1.22], [1.9, 1.92, 1.85], [1.25, 1.1, 1.12], [0.95, 0.95, 0.8]];
+  const put = (T, x, z, L, sink, tint) => { const y = sandY(x, z); if (floorY(x, z) > y + 0.015 || ok.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] * 0.75 + L * 0.5) || keep.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2] + L * 0.5) || done.some((d) => Math.hypot(d[0] - x, d[1] - z) < (d[2] + L) * 0.36)) return false;
+    const E = Math.max(0.02, L * 0.4); nx.set(sandY(x - E, z) - sandY(x + E, z), 2 * E, sandY(x, z - E) - sandY(x, z + E)).normalize(); q.setFromUnitVectors(up, nx).multiply(q2.setFromEuler(e.set(tint ? R() * 6.283 : (R() - 0.5) * 0.7, R() * 6.283, (R() - 0.5) * 0.3, 'YXZ')));
+    const g = T.l[!phone && L > 0.105 || T.l.length < 2 ? 0 : 1], O = tint ? A : B, b0 = O.P.length / 3; m.makeRotationFromQuaternion(q); let lo = 1e9, hi = -1e9; const Y = []; for (let i = 0; i < g.n; i++) { v.set(g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]).multiplyScalar(L).applyMatrix4(m); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); Y.push(v.x, v.y, v.z); }
+    const dy = -lo - sink * (hi - lo), u0 = R(), v0 = R(), tn = tint || [1, 1, 1], b = 0.8 + 0.35 * R(), us = L / 0.12;
+    for (let i = 0; i < g.n; i++) { const X = x + Y[i * 3], Z = z + Y[i * 3 + 2], H = Y[i * 3 + 1] + dy; O.P.push(X, y + H, Z); v.set(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]).applyMatrix4(m); O.N.push(v.x, v.y, v.z);
+      if (tint) O.U.push(u0 + g.U[i * 2] * us, v0 + g.U[i * 2 + 1] * us); else O.U.push(g.U[i * 2], g.U[i * 2 + 1]); const s = b * (0.38 + 0.62 * smooth(-0.004, 0.035, H)); O.C.push(tn[0] * s, tn[1] * s, tn[2] * s); }   // darker where it meets the sand
+    { const du = x - frame.x, dv = z - frame.z, X_ = O.X[(du > 0 ? 1 : 0) + (dv > 0 ? 2 : 0)]; for (let i = 0; i < g.i; i++) X_.push(b0 + g.X[i]); } done.push([x, z, L]); return true; };
+  const N = phone ? 190 : 380, NS = phone ? 12 : 26; let n = 0, ns = 0, t = 0;
+  while (n < N && t++ < 9000) { let x, z; if (R() < 0.42) { const g = gardens[Math.floor(R() * gardens.length)]; [x, z] = W(g[0] + nr() * g[2] * 1.1, g[1] + nr() * g[2] * 1.1); } else { const a = R() * 6.283, r = 1.9 + 4.6 * Math.sqrt(R()); [x, z] = W(Math.sin(a) * r * 1.15, Math.cos(a) * r); if (R() > 0.05 + 0.95 * gravel(x, z)) continue; }
+    const many = 1 + Math.floor(R() * R() * 8), yaw = R(); for (let i = 0; i < many && n < N; i++) { const L = 0.045 + 0.15 * Math.pow(R(), i ? 3.2 : 1.6); if (put(coral[Math.floor(R() * coral.length)], x + nr() * 0.26, z + nr() * 0.26, L, 0.22 + 0.3 * R(), TINT[Math.floor(R() * TINT.length)])) n++; }
+    if (ns < NS && R() < 0.3 && put(shell[Math.floor(R() * shell.length)], x + nr() * 0.3, z + nr() * 0.3, 0.05 + 0.05 * R(), 0.2 + 0.15 * R(), null)) ns++; }
+  // one piece of the pile a quarter of the reef, sharing the same corners: quarters outside the picture are skipped
+  const geo = (O) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(O.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(O.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(O.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(O.C, 3)); return O.X.filter((X) => X.length).map((X) => { const q = new THREE.BufferGeometry(), bx = new THREE.Box3(), t = new THREE.Vector3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(X); for (const i of X) bx.expandByPoint(t.set(O.P[i * 3], O.P[i * 3 + 1], O.P[i * 3 + 2])); q.boundingBox = bx; q.boundingSphere = bx.getBoundingSphere(new THREE.Sphere()); return q; }); };
+  const c = rockTops(), mat = underwater(new THREE.MeshStandardMaterial({ map: c, vertexColors: true, roughness: 0.95, metalness: 0, emissiveMap: c, emissive: new THREE.Color(1, 1, 1).multiplyScalar(0.22 * k) }), { fl: 0 }); mat.color.setScalar(k);   // the rock's _n picture is slopes + height for its own shader, not a normal map
+  const mesh = new THREE.Group(); for (const q of geo(A)) { const w = new THREE.Mesh(q, mat); w.name = 'debris'; w.receiveShadow = true; w.castShadow = false; mesh.add(w); }
+  return { mesh, shells: geo(B), info: { pieces: n, shells: ns, tris: (A.X.flat().length + B.X.flat().length) / 3 } };
+}

@@ -1,0 +1,63 @@
+{
+ "elk": {
+  "name": "Elkhorn coral",
+  "variants": 6,
+  "shade": {
+   "ramp": "elkhorn",
+   "cells": 75,
+   "bump": 2.2,
+   "pit": 0.3,
+   "tip": 0.5,
+   "ao": 0.75,
+   "gloss": 0.12,
+   "speck": 0.6,
+   "grain": 3.283,
+   "sat": 1.243,
+   "patch": 0.176,
+   "chroma": 0.273
+  }
+ },
+ "stag": {
+  "name": "Staghorn coral",
+  "variants": 1,
+  "shade": {
+   "ramp": "stag",
+   "cells": 190,
+   "bump": 0.8,
+   "pit": 0.3,
+   "tip": 0.8,
+   "ao": 0.6,
+   "gloss": 0.1,
+   "speck": 0.3,
+   "core": 46,
+   "coreAmt": 1.2,
+   "hollow": 0.6,
+   "grain": 0.2,
+   "sat": 1.642,
+   "patch": 0.303,
+   "chroma": 0.125
+  }
+ },
+ "bubble": {
+  "name": "Bubble coral",
+  "variants": 1,
+  "shade": {
+   "ramp": "bubble",
+   "cells": 0,
+   "bump": 0,
+   "pit": 0,
+   "tip": 0.2,
+   "ao": 0.35,
+   "gloss": 0.75,
+   "speck": 0,
+   "wax": 0.8,
+   "sky": 2,
+   "hollow": 0.3,
+   "front": 0.5,
+   "grain": 0.2,
+   "sat": 1.103,
+   "patch": 0,
+   "chroma": 0.149
+  }
+ }
+}

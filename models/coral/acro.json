@@ -1,0 +1,35 @@
+{
+ "note": "solved shade for the staghorn scan acro0 (USNM 1171477; src/scan.js reads shade); sat by linear solve: coral_match saturation 0.046 at sat 1, 0.109 at sat 2, video 0.087 -> 1.65. grain8 reported, not tuned",
+ "shade": {
+  "sat": 0.42,
+  "sat_old": 1.65,
+  "val": 1.0,
+  "sat_museum": 1.18,
+  "val_museum": 0.77,
+  "sat_note": "living skin 2026-12-02: solved on screen (tools/kindclose.mjs, seed 7) to v098: gain 1 sat 0.55 -> L 34 C 28; gain 2: sat 0.55 -> C 44, 0.38 -> C 26, 0.42 -> L 47-51 C 30 hue 7,29 (photo C 29 hue 6,27)"
+ },
+ "palette_note": "PALETTE SOLVE 2026-11-22 (ARRANGE rule 17): sat / val solved so this kind's on-screen median (tools/kindpal.mjs) matches its video counterpart (tools/piececol.py on ref/frames/t16); old values in models/coral/_sat_before/",
+ "photo": {
+  "live": true,
+  "lum": false,
+  "source": "ref/pics/morph/Acropora_cervicornis/v098.jpg (File:Acropora cervicornis 415034118.jpg, Jay Brasher, CC BY 4.0) crop 285,1105,445,1265; python -P tools/coral_skin.py ... acro0L --size 512 --flat 4 -> models/coral/acro0_photo.png",
+  "tile_m": 0.07,
+  "tile_m_note": "photo corallite pitch ~12 px, branch ~110 px = ~9 across; our branches ~0.065-0.1 units (card silhouette runs p25-p50 vs bush 0.045-0.12) -> 160 px tile = ~13 pitches = 0.11 units",
+  "gain": 2.0,
+  "x50": 0.402,
+  "gamma": 2.0,
+  "k": 1.0,
+  "fade": 0.12,
+  "col": [
+   0.36891,
+   0.18435,
+   0.05857
+  ],
+  "tile_mean": [
+   0.36891,
+   0.18435,
+   0.05857
+  ],
+  "note": "col = the tile's own mean (linear), finger/bush method: living staghorn is golden tan (owner 2026-12-02: the white staghorn was 'next color to fix')"
+ }
+}

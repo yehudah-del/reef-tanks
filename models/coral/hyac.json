@@ -1,0 +1,47 @@
+{
+ "note": "solved shade for the table scan hyac0 (USNM 68307 Acropora diomedeae holotype; src/scan.js reads models/coral/<name minus digits>.json, so hyac0 -> hyac.json). Target ref/target/tablec.png (A. hyacinthus photo, Kelso Reef, Ryan McMinds CC BY 2.0). sat by linear solve through two renders: coral_match saturation 0.339 at sat 1, 0.580 at sat 1.6, video 0.410 -> 1.18 (interpolated, not re-rendered). skew and grain2/4/8 fail (pale dots vs dark pits, faceted thumb), reported, not tuned",
+ "shade": {
+  "sat": 0.42,
+  "sat_old": 1.18,
+  "val": 1.0,
+  "sat_museum": 0.75,
+  "val_museum": 0.68,
+  "sat_note": "living skin 2026-12-02: solved on screen (tools/kindclose.mjs seed 7, 3 angles + screen_chroma.py vs colony photo v002 L 62 / C 24): gain 2.4 sat .7 -> lemon C 30; sat .35-.45 -> pale cream L 55-57 C 16-20 (reads as the rock); gain 2.0 gamma 1.1 k 0.5 sat 0.55 col R x1.22 -> L 55-63 / C 19-24 / hue 0,22 (khaki tan)",
+  "sat_v191": 0.55,
+  "sat_note_owner_1204": "2026-12-04 owner: tables 'became white ... make it the right, good looking color': v193's sat 0.45 + B 0.125 drew cream on screen (L 63-72, C 10-13, hue 91; tools/boxlab.py on kindclose tablec). col = sRGB 195,150,100 at the old luminance, sat 0.42 -> L 63-72 C 23-27 hue 76 = warm tan (photo v002 C 24; video gold-tan hue 70 C 24). Backup hyac.json.bak-cream."
+ },
+ "palette_note": "PALETTE SOLVE 2026-11-22 (ARRANGE rule 17, owner: 'have you considered colors?'): the tank's on-screen palette vs the video's (tools/piececol.py, t16: every coral sat p50 0.10-0.37); old values in models/coral/_sat_before/",
+ "note_2026_11_24": "owner: 'By table I meant table. It's hard to see because it's very glaring. Look at it it doesn't look right': the top blew out to white (own luminance p90 251-253 of 255, tools/kindshot.mjs tablec). val 1 -> 0.68, sat 0.53 -> 0.75 (its own tan comes back).",
+ "photo": {
+  "live": true,
+  "lum": false,
+  "source": "ref/candidates/tablec/v032.jpg (File:Acropora hyacinthus, vista superior.jpg, Kerryn Johns, CC BY 4.0) crop 120,120,1560,1560; python -P tools/coral_skin.py ... hyac0L --size 512 --flat 4 -> models/coral/hyac0_photo.png",
+  "tile_m": 0.25,
+  "tile_m_note": "tile = ~14 branchlets; mesh 1.56 units wide with ~30 scan spikes (pitch ~0.05) -> ~3 photo branchlets per spike",
+  "gain": 2.0,
+  "x50": 0.402,
+  "gamma": 1.1,
+  "k": 0.5,
+  "fade": 0.12,
+  "col": [
+   0.31582,
+   0.1765,
+   0.07375
+  ],
+  "tile_mean": [
+   0.19852,
+   0.19322,
+   0.08138
+  ],
+  "note": "owner 2026-12-02 'now the color on this one' (screenshot: gold table with dark pits); living A. hyacinthus skin, colour = the tile's own olive-tan",
+  "col_note": "col = tile mean with R x1.22 (the photo tile is olive in green water; living A. hyacinthus colonies read khaki-tan)",
+  "col_v191": [
+   0.24219,
+   0.19322,
+   0.08138
+  ],
+  "col_note2": "2026-12-04 palette: on screen hue 49 sat 0.42 = olive-yellow (tools/palshare: yellow 22 % of coral pixels on seed 7, where it is the hero) vs the video's table hue 37 sat 0.24; B 0.081 -> 0.125, shade sat 0.55 -> 0.45 = plain tan (living A. hyacinthus are commonly tan-brown)",
+  "xfloor": 0.24,
+  "xfloor_note": "2026-12-04 palette: table undersides read BLUE-grey (tools/palshare seed 7: blue 7 % of coral pixels vs the video 2 %, TASTE 2.8 shade never blue); same light floor + shade-hue x0.25 as scroll0"
+ }
+}

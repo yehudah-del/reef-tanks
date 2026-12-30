@@ -1,0 +1,1 @@
+{"note": "solved shade for the Fungia scan fung0 (USNM 372 Fungia papillosa holotype = F. fungites). Target ref/target/fungia.png (Fungia fungites, Koh Phangan, Chaloklum Diving CC BY 3.0). sat by linear solve: coral_match sat 0.283 at 1, 0.482 at 1.6, video 0.386 -> 1.31 (verified 0.384). skew and grain2/4/8 fail (reported, not tuned).", "shade": {"sat": 1.31}}
