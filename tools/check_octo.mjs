@@ -11,6 +11,7 @@ function run(options, fps, seconds) {
   const floor={ground:()=>0};
   const phases=new Set(), working=new Set();
   const path=[];
+  let tipAcceleration=0;
   let travel=0, last, held=0, peak=0;
   for(let frame=0;frame<fps*seconds;frame++) {
     model.advance(body,1/fps,floor);
@@ -30,7 +31,13 @@ function run(options, fps, seconds) {
         held++;
       }
       for(let j=0;j<a.points.length;j++) {
-        const p=a.points[j];
+        const p=model.sample(a.i,j);
+        if(j===a.points.length-1 && p.previous) {
+          const vx=(p.x-p.previous.x)*fps,vy=(p.lift-p.previous.lift)*fps,vz=(p.z-p.previous.z)*fps;
+          const v=p.lastVelocity;
+          if(v) tipAcceleration=Math.max(tipAcceleration,Math.hypot(vx-v.x,vy-v.y,vz-v.z)*fps);
+          p.lastVelocity={x:vx,y:vy,z:vz};
+        }
         assert(Number.isFinite(p.x+p.lift+p.z) && p.lift>=0);
         if(model.planted(a.i,j) && a.state==='push') {
           const pin=a.pins[j-8];
@@ -59,7 +66,8 @@ function run(options, fps, seconds) {
     assert(distances.filter(d=>d<.2*mean).length<.05*distances.length,'stalls between pushes');
     assert(sideways>.25*distances.length,'turns to face every step');
   }
-  return {travel,held,working:[...working],x:last.x,z:last.z,peak};
+  if(!options.single && fps===30) assert(tipAcceleration<5, 'tip snapped '+tipAcceleration);
+  return {tipAcceleration,travel,held,working:[...working],x:last.x,z:last.z,peak};
 }
 
 const dry=run({single:true,adhesion:false},90,4);

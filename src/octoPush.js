@@ -25,7 +25,7 @@ const start = [
 ];
 const lengths = [.50,.56,.48,.66,.67,.49,.63,.86];
 function arm(i) {
-  return {i, points:Array.from({length:count},()=>({x:0,z:0,lift:0})),
+  return {i, points:Array.from({length:count},()=>({x:0,z:0,lift:0,vx:0,vz:0})),
     state:'free',time:0,duration:1,wait:0,reach:-10,curl:0,
     angle:start[i][0],target:start[i][0],length:lengths[i]/19,
     contraction:1,force:0,pins:[]};
@@ -36,6 +36,21 @@ function arm(i) {
 export function crawl({single=false, adhesion=true, seed=391}={}) {
   const random = () => (seed=seed*16807%2147483647)/2147483647;
   const arms=Array.from({length:8},(_,i)=>arm(i));
+  // Tissue follows the muscle path. Beyond the last sucker in the
+  // grip, damp the response over a longer time towards the fine tip.
+  const skin=arms.map(a=>a.points.map(()=>({x:0,z:0,lift:0})));
+  function settleSkin(a,init) {
+    const row=skin[a.i];
+    for(let j=grip+3;j<count;j++) {
+      const p=a.points[j], b=a.points[j-1], c=a.points[Math.min(j+1,count-1)];
+      const q=row[j], amount=j===count-1?0:.22;
+      const lag=.125*ease((j-grip-2)/9);
+      const follow=init ? 1 : step/(step+lag);
+      q.x+=(p.x+amount*(b.x+c.x-2*p.x)-q.x)*follow;
+      q.z+=(p.z+amount*(b.z+c.z-2*p.z)-q.z)*follow;
+      q.lift+=(p.lift-q.lift)*follow;
+    }
+  }
   let x=0,z=1.45,yaw=single?0:1.32,vx=0,vz=0,elapsed=0,delay=0,clock=0;
   let gaze=yaw,turn=0,started=false,nextProbe=.3,nextLook=2.1,tone=0;
   for(const a of arms) a.angle+=yaw;
@@ -162,6 +177,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     for(let j=1;j<count;j++) {
       const p=pts[j],b=pts[j-1],t=j/19;
       if(j>=contact) {
+        p.vx=p.vz=0;
         const anchor=a.pins[j-grip];
         if(anchor) {
           const released=a.state==='peel'?ease(u*3-(j-grip)):0;
@@ -189,7 +205,10 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       const verticalLimit=L*.4*step;
       p.lift+=Math.max(-verticalLimit,Math.min(verticalLimit,.15*(lift-p.lift)));
       if(a.state==='settle' && j>=grip && j<=grip+2) p.lift*=1-ease(u*3);
-      const length=L*a.length*(j<=grip?a.contraction:1)*(1+.23*search);
+      // A relaxed distal arm gathers under the web. A probing bend
+      // lengthens one region at a time, leaving the tip behind.
+      const gather=ease((j-8)/5);
+      const length=L*a.length*(j<=grip?a.contraction:1)*(1-(.30+.10*ease((a.length-.028)/.015))*gather+.32*search);
       const dy=p.lift-b.lift;
       const len=Math.sqrt(Math.max(length*length*.36,length*length-dy*dy));
       if(init) {
@@ -205,13 +224,20 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       const dist=Math.sqrt(dx*dx+dz*dz);
       const angle=Math.atan2(dz,-dx);
       const base=1-ease((j-2)/6);
-      const strength=base*5+effort*10+Math.abs(curl)*2;
+      const strength=base*5+effort*7+Math.abs(curl)*1.25;
+      // A loose arm folds around the flank. Keep neighbouring
+      // spans turning together rather than aiming the whole tip.
+      const sweep=(a.i<4?-1:1)*ease((t-.32)/.45)*(1-effort);
       let aim=a.angle+curl+(a.i<4?-1:1)*.8*arch;
       if(search>0) aim=Math.atan2(a.goalZ-b.z,b.x-a.goalX)+curl;
       let theta=angle+wrap(aim-angle)*step*strength;
+      if(j>1 && sweep) {
+        const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
+        theta+=wrap(prior+sweep*.23-theta)*step*4;
+      }
       if(j>1) {
         const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
-        const maxTurn=.32+.57*ease((t-.35)/.58);
+        const maxTurn=.30+.35*ease((t-.48)/.5);
         const bend=wrap(theta-prior);
         theta=prior+Math.max(-maxTurn,Math.min(maxTurn,bend));
       }
@@ -230,15 +256,20 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       }
       // Water resistance limits recoil. On release each sucker follows
       // its neighbour instead of jumping to the unstretched position.
-      const limit=L*step*(.72+.31*t);
+      const limit=L*step*(.74-.18*t+.12*(1-ease((j-8)/4)));
       const speed2=(nx-p.x)**2+(nz-p.z)**2;
       const damping=init?1:limit/Math.sqrt(limit*limit+speed2);
-      p.x+=(nx-p.x)*damping; p.z+=(nz-p.z)*damping;
+      // Inertia at the slender end prevents a travelling bend from
+      // cracking the tip like a whip. Never ease an attached patch.
+      const relax=1-.76*ease((j-6)/9);
+      p.vx+=((nx-p.x)*damping-p.vx)*relax;
+      p.vz+=((nz-p.z)*damping-p.vz)*relax;
+      p.x+=p.vx; p.z+=p.vz;
     }
   }
   return {
     arms,
-    sample:(i,j)=>arms[i].points[j],
+    sample:(i,j)=>j>grip+2?skin[i][j]:arms[i].points[j],
     // Fade the overlap correction out before landing, then restore it
     // gradually on release. A binary switch makes the pad jump in height.
     clearance(i,j) {
@@ -251,7 +282,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     planted:(i,j)=>j>=grip && j<grip+arms[i].pins.length,
     advance(f,dt,h) {
       const L=f.K.len;
-      if(!started) {for(const a of arms) shape(a,L,true);started=true;}
+      if(!started) {for(const a of arms) { shape(a,L,true); settleSkin(a,true); }started=true;}
       elapsed+=dt;
       while(elapsed+1e-10>=step) {
         elapsed-=step;clock+=step;
@@ -261,15 +292,15 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         const drag=Math.exp(-step*(1.9+3*Math.hypot(vx,vz)));
         vx*=drag;vz*=drag;
         x+=vx*step;z+=vz*step;
-        for(const a of arms) shape(a,L,false);
+        for(const a of arms) { shape(a,L,false); settleSkin(a,false); }
         const load=arms.reduce((total,a)=>total+a.force,0);
         tone+=(load-tone)*step*3.8;
       }
       f.speed=Math.hypot(vx,vz);
-      f.pos.set(x,h.ground(x,z)+L*(.139+.039*tone),z);
+      f.pos.set(x,h.ground(x,z)+L*(.107+.045*tone),z);
       f.yaw=yaw; f.yr=0; f.own=true; f.g=1;
       f.pa=f.sq=f.V=f.sv=0;
-      f.pitch=.52+.115*tone; f.bo=-1.10-.16*tone;
+      f.pitch=.59+.14*tone; f.bo=-.95-.16*tone;
     }
   };
 }
