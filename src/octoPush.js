@@ -58,7 +58,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
   function begin(a,state,duration) {
     a.state=state; a.time=0; a.duration=duration;
   }
-  function choose() {
+  function choose(L) {
     // The direction of travel biases which arm takes the load. Facing
     // stays fixed on a bearing between looks (Levy et al., movies S1/S2).
     const radius=Math.hypot(x,z);
@@ -67,7 +67,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       gaze+=wrap(dir+Math.PI*(random()-.5)*1.7-gaze);
       nextLook=clock+2.7+4.4*random();
     }
-    turn+=(2.8*Math.sin(wrap(gaze-yaw)*.83)-3.15*turn)*step;
+    turn+=(1.65*Math.sin(wrap(gaze-yaw)*.83)-3.6*turn)*step;
     yaw+=turn*step;
     if(!single && clock>=nextProbe) {
       // A probe aims at one patch of sand rather than swinging with the head.
@@ -98,7 +98,18 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       const p=a.points[grip],dx=x-p.x,dz=z-p.z;
       const aim=(-dx*Math.cos(dir)+dz*Math.sin(dir))/Math.max(.01,Math.hypot(dx,dz));
       const natural=-Math.cos(yaw+spread[a.i]-dir);
-      const value=.55*aim+.45*natural+.13*random();
+      // Prefer a clear strip of floor along the gathering stroke.
+      // Include loose arms too, before a pad can trap one underneath.
+      let clear=1;
+      if(!single) for(const b of arms) if(a!==b) {
+        for(let j=6;j<count;j++) {
+          const q=j>grip+2 ? skin[b.i][j] : b.points[j];
+          const u=Math.max(0,Math.min(.36,((q.x-p.x)*dx+(q.z-p.z)*dz)/(dx*dx+dz*dz+1e-9)));
+          const gap=Math.hypot(q.x-p.x-u*dx,q.z-p.z-u*dz);
+          clear=Math.min(clear,gap/(L*(.11-.003*j)));
+        }
+      }
+      const value=.55*aim+.45*natural+.13*random()-.45*(1-clear);
       if(value>score) { best=a; score=value; }
     }
     if(!best || (!single && score<.04)) return;
@@ -262,7 +273,12 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       let theta=angle+wrap(aim-angle)*step*strength;
       if(j>1 && sweep) {
         const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
-        theta+=wrap(prior+sweep*.23-theta)*step*4;
+        // A resting tip can hold a hook even when the shoulder
+        // swings away. Straighten it locally as the reach arrives.
+        const hookSign=a.i<4?-1:1;
+        const bendGoal=hookSign*(.15+.40*Math.abs(Math.sin(start[a.i][5]*2)));
+        const close=tip*(1-search);
+        theta+=wrap(prior+sweep*.23+bendGoal*close-theta)*step*(4+7*close);
       }
       if(j>1) {
         const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
@@ -270,10 +286,21 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         const bend=wrap(theta-prior);
         theta=prior+Math.max(-maxTurn,Math.min(maxTurn,bend));
       }
+      // On the floor a change at the shoulder should not rotate a
+      // whole line of spans in one tick. Retain the local bearing and
+      // yield to the bend progressively. A searching arm has less drag.
+      const tail=ease((j-8)/5);
+      const grounded=tail*(1-ease(p.lift/(.045*L)))*(1-search);
+      const rotation=wrap(theta-angle);
+      const turnStep=step*(1.3+3.8*effort+1.6*tip);
+      theta=angle+rotation+grounded*(Math.max(-turnStep,Math.min(turnStep,rotation))-rotation);
       const slack=len*(1-effort)*(.015+.13*(1-base));
       const extension=dist-len;
       const correction=Math.sign(extension)*Math.max(0,Math.abs(extension)-slack);
-      const radius=dist-correction*(.61+.26*effort);
+      // A slender resting span can gather locally. Only pull the
+      // next span along once the slack is used up.
+      const tension=ease((Math.abs(extension)/len-.16)/.5);
+      const radius=dist-correction*(.61+.26*effort)*(1-.91*grounded*(1-tension));
       let nx=b.x-radius*Math.cos(theta), nz=b.z+radius*Math.sin(theta);
       if(pin&&j<grip) {
         const v=j/grip;
@@ -285,7 +312,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       }
       // Water resistance limits recoil. On release each sucker follows
       // its neighbour instead of jumping to the unstretched position.
-      const limit=L*step*(.74-.18*t+.12*(1-ease((j-8)/4)));
+      const limit=L*step*(.74-.18*t+.12*(1-ease((j-8)/4))-.34*grounded*(1-.65*tension));
       const speed2=(nx-p.x)**2+(nz-p.z)**2;
       const damping=init?1:limit/Math.sqrt(limit*limit+speed2);
       // Inertia at the slender end prevents a travelling bend from
@@ -306,7 +333,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       elapsed+=dt;
       while(elapsed+1e-10>=step) {
         elapsed-=step;clock+=step;
-        choose();
+        choose(L);
         for(const a of arms) drive(a,L);
         // Let the body carry momentum through the change of support.
         const drag=Math.exp(-step*(1.9+3*Math.hypot(vx,vz)));

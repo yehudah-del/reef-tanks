@@ -20,11 +20,21 @@ try {
     f.arm=null;
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
+    let peakTip=0, peakArm=0, previous;
     let slip=0, held=0, deep=0, worst=1, worstFrame=0;
     for(let frame=0;frame<1800;frame++) {
       BIGS.step(1/30,far);
       const c=f.arm.c, tex=f.U.uN.value.image.data;
       if(!tex.every(Number.isFinite)) throw Error('invalid arm at frame '+frame);
+      // Check the positions sent to the skin, after all collision passes.
+      if(previous) for(let i=0;i<160;i++) {
+        const n=3*i;
+        const speed=30*Math.hypot(c[n]-previous[n],c[n+1]-previous[n+1],c[n+2]-previous[n+2]);
+        if(i%20===19) peakTip=Math.max(peakTip,speed);
+        peakArm=Math.max(peakArm,speed);
+      }
+      previous=c.slice();
+      if(f.U.uCl.value!==0 || f.U.uCo.value.x!==0) throw Error('unexpected crawl colour change');
       for(const arm of f.capture.arms) {
         const a=arm.i, row=rows[a];
         arm.pins.forEach((pin,k)=>{
@@ -59,11 +69,12 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {held,slip,deep,worst,worstFrame};
+    return {held,slip,deep,worst,worstFrame,peakTip,peakArm};
   });
   console.log(result);
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
-  assert(result.deep<10,'repeated deep arm intersections');
+  assert(result.deep===0,'deep arm intersection');
+  assert(result.peakTip<.5 && result.peakArm<1.6,'sudden recoil after contact');
 } finally {
   await browser?.close();
   server.close();

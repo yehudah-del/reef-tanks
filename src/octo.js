@@ -9,14 +9,14 @@ const BH = tab([212, 247, 266, 264, 244, 216, 190, 171, 162, 164, 178]), BW = ta
 // no two arms alike (owner: "are all the arms separate at the same length?"): upper pair shortest, lower ones longest, one bitten and growing back. ESTIMATES, by eye from the film and photos
 const LA = [1.08, 1.17, 0.94, 0.86, 0.80, 1.01, 0.72, 1.13], OF = [0.10, -0.13, 0.08, 0.15, -0.12, -0.08, 0.06, -0.09];
 export const OCTO = { name: 'Day octopus', latin: 'Octopus cyanea', len: 0.80, wide: 0.62, v: 0.30, need: 0.5, lo: 0.5, hi: 1.35, turn: 0.42, hero: 1, ball: 1.25, bump: 0.010, crisp: 0.30, spec: 0.25, roll: 0.9, fill: 0.30, col: [2.05, 1.92, 1.86] };
-export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown; uniform vec4 uB, uC2; varying float vEr, vSt;
+export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown; uniform vec4 uB, uC2; varying float vEr, vSt, vCover;
   vec3 turret(vec3 p) { return vec3(0.013, 0.024, 0.0) * uC2.x * exp(-pow(length(vec3(p.x - 0.176, p.y - 0.062, abs(p.z) - 0.046)) / 0.040, 4.0)); }   // at rest the eyes stand up as the highest point
   vec3 cN(int a, int j) { return texelFetch(uN, ivec2(clamp(j, 0, 19), a * 2), 0).xyz; }
   void arm(int a, float t, out vec3 C, out vec3 T, out vec3 D_, out vec3 S_) { float k = t * 19.0, i = min(floor(k), 18.0), f = k - i; int j = int(i); vec3 p1 = cN(a, j), p2 = cN(a, j + 1), p0 = j == 0 ? 2.0 * p1 - p2 : cN(a, j - 1), p3 = j == 18 ? 2.0 * p2 - p1 : cN(a, j + 2), m1 = (p2 - p0) * 0.5, m2 = (p3 - p1) * 0.5; float f2 = f * f, f3 = f2 * f;
     C = (2.0 * f3 - 3.0 * f2 + 1.0) * p1 + (f3 - 2.0 * f2 + f) * m1 + (3.0 * f2 - 2.0 * f3) * p2 + (f3 - f2) * m2; T = normalize((6.0 * f2 - 6.0 * f) * (p1 - p2) + (3.0 * f2 - 4.0 * f + 1.0) * m1 + (3.0 * f2 - 2.0 * f) * m2 + vec3(1e-6, 0.0, 0.0));
     vec3 d = mix(texelFetch(uN, ivec2(j, a * 2 + 1), 0).xyz, texelFetch(uN, ivec2(j + 1, a * 2 + 1), 0).xyz, f); D_ = normalize(d - T * dot(d, T)); S_ = cross(T, D_); }
   vec3 oz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.y * c + p.x * s, p.z); }`,
-  body: `int pt_ = int(aK.x * 8.0 + 0.5); vEr = 0.0; vSt = 0.0; float gb = clamp(-uB.x / 1.5, 0.0, 1.0);
+  body: `int pt_ = int(aK.x * 8.0 + 0.5); vEr = 0.0; vSt = 0.0; vCover = 0.0; float gb = clamp(-uB.x / 1.5, 0.0, 1.0);
   if (pt_ <= 1) {
     // Roll the flat end cap inside the crown. Carry the skin bumps with it.
     float neck = uCrown * (1.0 - smoothstep(0.093, 0.148, P_.x));
@@ -29,19 +29,24 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
     if (pt_ == 1) { P_ += N_ * aK.y * 0.03 * uC2.x; vEr = aK.z; } vSt = smoothstep(0.026, 0.010, abs(P_.z + 0.006 * sin(P_.x * 70.0) + 0.004 * sin(P_.x * 173.0))) * smoothstep(0.0, 0.03, P_.y) * smoothstep(0.17, 0.21, P_.x); P_ += turret(P_); P_.y -= gb * 0.034 * exp(-pow((P_.x - 0.232) / 0.034, 2.0)) * smoothstep(0.0, 0.05, P_.y); float w = smoothstep(mix(0.205, 0.188, gb), mix(0.33, 0.285, gb), P_.x), m = smoothstep(0.215, 0.30, P_.x); vec3 c = vec3(mix(0.225, 0.208, gb), -0.012, 0.0); P_.yz *= 1.0 + (uB.y + 0.07 * gb) * m; P_.x -= gb * 0.15 * max(0.0, P_.x - 0.25); P_.x -= min(0.0, uB.y) * 0.55 * max(0.0, P_.x - 0.225); float a = uB.x * w + uC2.y * max(0.0, P_.x - 0.30) * 2.0; P_ = c + oz(P_ - c, a); N_ = oz(N_, a); }
   else if (pt_ == 2) { vec3 c = vec3(0.1763, 0.0701, 0.0), tu = turret(vec3(c.xy, 0.046)); P_ = c + tu + oz(P_ - c, uB.z); N_ = oz(N_, uB.z); }
   else if (pt_ == 3) { vec3 c = vec3(0.219, -0.040, 0.0); float a = uB.w * aK.y; P_ = c + oz(P_ - c, a); P_.z *= 1.0 + uC2.z * aK.y; N_ = oz(N_, a); }
-  else { int a = int(aK.z * 8.0 + 0.5); vec3 C, T, Q, X; float t = aK.y; arm(a, t, C, T, Q, X); float rs = mix(uC2.w + 0.04 - 0.30 * smoothstep(1.22, 1.31, uC2.w), uC2.w, smoothstep(0.02, 0.24, t));
+  else { int a = int(aK.z * 8.0 + 0.5); vec3 C, T, Q, X; float t = aK.y;
+    // Keep the membrane inside the shared roots. Beyond ring five
+    // the arms must slide independently, including on tight turns.
+    if (pt_ >= 5) { t *= mix(1.0,0.50,uCrown); vX = 0.1 - 0.6*t; }
+    arm(a, t, C, T, Q, X); float rs = mix(uC2.w + 0.04 - 0.30 * smoothstep(1.22, 1.31, uC2.w), uC2.w, smoothstep(0.02, 0.24, t));
     // Give web and arms the same broad shoulder, down to the first bend.
     rs *= 1.0 + uCrown * (0.22 - 0.05*smoothstep(0.12,0.58,t));
     if (pt_ == 4) {
       float u = t*19.0;
       int j = min(18,int(u));
+      vCover = mix(texelFetch(uN,ivec2(j,a*2+1),0).w,texelFetch(uN,ivec2(j+1,a*2+1),0).w,u-float(j));
       rs *= mix(texelFetch(uN,ivec2(j,a*2),0).w,texelFetch(uN,ivec2(j+1,a*2),0).w,u-float(j));
       vEr = -smoothstep(0.002, -0.010, P_.y); P_ = C + T * P_.x * rs + Q * P_.y * rs + X * P_.z * rs; N_ = normalize(T * N_.x + Q * N_.y + X * N_.z); }
     else { vec3 C2, T2, Q2, X2; arm(a == 7 ? 0 : a + 1, t, C2, T2, Q2, X2); // Let the web hang in the gap. Its free edge follows the arm
       // farther down where the two arms bunch against each other.
       float slack = uCrown*(1.0-smoothstep(0.05,0.23,length(C-C2)));
       float drape = 4.0*P_.x*(1.0-P_.x)*smoothstep(0.06,0.25,t);
-      float reach = min(0.56,t+drape*(0.045*uCrown+0.045*slack));
+      float reach = min(0.56,t+drape*(0.013*uCrown+0.016*slack));
       if (reach>t) {
         arm(a,reach,C,T,Q,X);
         arm(a == 7 ? 0 : a+1,reach,C2,T2,Q2,X2);
@@ -49,11 +54,12 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
       float u = P_.x, h = mix(0.039, 0.0235, smoothstep(0.0, 0.3, t)) * rs; vec3 A = C + Q * h * 0.40 - X * h * 0.74, B = C2 + Q2 * h * 0.40 + X2 * h * 0.74, W = B - A, n = normalize(mix(Q, Q2, u) + 1e-4); float l = length(W) + 1e-5, H = l * (uB2 - 0.14*slack) * smoothstep(0.0, 0.12, t) * (0.6 + 0.4 * P_.z); W /= l; n = normalize(n - W * dot(n, W)); P_ = A + W * l * u + n * (H * 4.0 * u * (1.0 - u) + (pt_ == 5 ? 0.0012 : -0.0012) - 0.010 * (1.0 - smoothstep(0.0, 0.075, t)) - (pt_ == 6 ? 0.014 * (1.0 - smoothstep(0.02, 0.16, t)) : 0.0)); n = normalize(n - W * (H * 4.0 * (1.0 - 2.0 * u) / l)); N_ = pt_ == 5 ? n : -n; if (pt_ == 6) vEr = -1.0; } }`.replace('uB2', 'uW2') };
 octoGL.head = octoGL.head.replace('uniform vec4 uB, uC2;', 'uniform vec4 uB, uC2; uniform float uW2;');
 // colour: x blanched white, y dark red of swimming, z sandy mottle, w clock of the dark cloud that runs down it while it hunts
-export const octoFR = ['uniform vec4 uCo; uniform float uCl, uSt; varying float vEr, vSt;', `{ float e = 1.0 - smoothstep(0.29, 0.34, vG); vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.30, 0.55, 0.15)); vec3 pale = vec3(0.72, 0.73, 0.70) * (0.52 + 2.3 * l) + (c - l) * 0.20, dark = vec3(l) * vec3(0.95, 0.42, 0.36) + c * vec3(0.42, 0.24, 0.22), sand = vec3(l * 1.55) * vec3(1.0, 0.80, 0.58) + c * 0.30 + vec3(0.035, 0.026, 0.016);
+export const octoFR = ['uniform vec4 uCo; uniform float uCl, uSt; varying float vEr, vSt, vCover;', `{ float e = 1.0 - smoothstep(0.29, 0.34, vG); vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.30, 0.55, 0.15)); vec3 pale = vec3(0.72, 0.73, 0.70) * (0.52 + 2.3 * l) + (c - l) * 0.20, dark = vec3(l) * vec3(0.95, 0.42, 0.36) + c * vec3(0.42, 0.24, 0.22), sand = vec3(l * 1.55) * vec3(1.0, 0.80, 0.58) + c * 0.30 + vec3(0.035, 0.026, 0.016);
     float am = smoothstep(0.0, -0.26, vX) * uCo.z, dot_ = smoothstep(0.42, 0.62, l); c = mix(c, sand, (uCo.z - 0.85 * am) * e); c = mix(c, dark, min(0.9, uCo.y + 0.95 * am) * e * (1.0 - (0.8 - 0.6 * uCo.y) * dot_)); c = mix(c, vec3(0.72, 0.68, 0.60) * (0.30 + 2.6 * l), uSt * vSt * e * smoothstep(0.03, 0.16, l + 0.03 * sin(vX * 61.0))); c = mix(c, pale, uCo.x * e); float b = vX * 7.0 + uCo.w; c *= 1.0 - uCl * e * smoothstep(0.45, 0.95, sin(b)); c = mix(c, c * 1.35 + 0.03, 0.5 * smoothstep(0.35, 1.0, vEr)); { float g_ = dot(c, vec3(0.30, 0.55, 0.15)); c = mix(c, vec3(g_) * vec3(1.12, 0.98, 0.86), 0.42 * e); }   // skin browns: photographs of the animal are maroon to olive, never orange
- c *= 1.0 + 0.72 * min(vEr, 0.0) * smoothstep(0.40, 0.78, uCo.y); diffuseColor.rgb = c; }`]   // the suckers lie in the bundle's own shade while it swims;
+ c *= 1.0 + 0.72 * min(vEr, 0.0) * smoothstep(0.40, 0.78, uCo.y); diffuseColor.rgb = c*(1.0-vCover); }`]   // the suckers lie in the bundle's own shade while it swims;
 export function octoU() { const t = new THREE.DataTexture(new Float32Array(NN * NA * 2 * 4), NN, NA * 2, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return { uCrown: {value:0}, uN: { value: t }, uB: { value: new THREE.Vector4() }, uC2: { value: new THREE.Vector4(0, 0, 0, 1) }, uW2: { value: -0.1 }, uCo: { value: new THREE.Vector4() }, uCl: { value: 0 }, uSt: { value: 0 } }; }
 // ---- what it does. h = { ground, solid (metres to rock or coral), others }
+const crawlRate=.72;
 export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.pos; if (!f.md) { f.md = 'swim'; f.mt = 5 + R() * 9; f.g = 0; f.pa = 0; f.ph = 0; f.cl = new Float32Array(4); f.bo = 0; } const G = (x, z) => h.ground(x, z), sitH = 0.171 * L; f.mt -= dt; f.own = f.md !== 'swim'; let pt = ps * 0.8 + 0.05, rl = -f.yr * 0.6, gw = 0, pw = 0, bend = 0, k = 0; f.pk = 1.2;
   const okAt = (x, z, m) => { for (let i = 0; i < 17; i++) { const q = i ? (i < 9 ? m : m * 0.5) : 0, a = i * 0.785, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = G(X, Z); if (Math.abs(y - G(x, z)) > 0.16 || h.solid(T.set(X, y + 0.14, Z)) < 0.11 || (i < 9 && (h.solid(T.set(X, y + 0.42, Z)) < 0.30 || h.solid(T.set(X, y + 0.06, Z)) < 0.10))) return false; } return !h.low().some((o) => Math.hypot(o.x - x, o.z - z) < m + 0.15 + (o.r || 0)); };   // open, fairly level sand all round
   if (f.capture && f.fr > .9) {
@@ -63,7 +69,7 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
   }
   if (f.capture) {
     if (!f.was) { f.was = true; f.st = f.w-3; f.look = .45; }
-    f.capture.advance(f,dt,h);
+    f.capture.advance(f,f.capture.arms ? dt*crawlRate : dt,h);
     f.md = 'crawl';
     pt = f.pitch;
     rl = 0;
@@ -88,6 +94,13 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
   f.g += (k - f.g) * Math.min(1, dt * 5); f.pa += (pw - f.pa) * Math.min(1, dt * 3); f.bo += (bend - f.bo) * Math.min(1, dt * f.pk);
   const U = f.U, on = f.md === 'sit' || f.md === 'crawl', br = on ? 0.04 * Math.sin(f.w * 3.6) : f.md === 'land' ? -0.03 : -0.08 - 0.30 * (f.sq || 0); f.br_ = (f.br_ || 0) + ((f.sq || 0) - (f.br_ || 0)) * Math.min(1, dt * 5); f.br = (f.br || 0) + (br - (f.br || 0)) * Math.min(1, dt * 13); U.uB.value.set(f.bo, f.br, -f.pitch, 0.10 * Math.sin(f.w * 1.8) - 0.25 * f.g); f.up = (f.up || 0) + ((on ? 1 : f.pa * 0.4) - (f.up || 0)) * Math.min(1, dt * 1.3); U.uC2.value.set(f.up, -0.32 * f.g, 0.16 * Math.sin(f.w * 3.6 + 1), 1); U.uW2.value = mix(mix(-0.10 - 0.05 * (f.sq || 0), 0.22, f.pa), 0.11 + 0.16 * (on ? f.wh || 0 : 0), f.g);
   // colour: white on landing and when frightened; dark red under way; sandy and mottled once it has settled; while it crawls a dark cloud runs down its body
+  // Resting camouflage stays with the skin throughout a crawl.
+  if (f.capture?.arms) {
+    U.uCo.value.set(0,.18,.30,0);
+    U.uCl.value=U.uSt.value=0;
+    f.was=true; f.lift=0;
+    return [pt,rl];
+  }
   if (on !== f.was) { f.was = on; f.st = f.w; f.look = R(); } const white = Math.max(f.fr > 0.2 ? 0.8 : 0, f.md === 'land' ? 0.85 * S(0.15, 0.6, f.pa) : 0, on && f.w - f.st < 1.6 ? 0.85 : 0, on ? 0.24 * (f.wh || 0) : 0), C = U.uCo.value, e = Math.min(1, dt * 2.2), e2 = Math.min(1, dt * 0.9); C.x += (white - C.x) * (white > C.x ? Math.min(1, dt * 5) : on ? e2 : Math.min(1, dt * 2.5)); C.y += ((on ? (f.look > 0.6 ? 0.66 : 0) : f.md === 'land' ? 0.3 : 0.82) - C.y) * Math.min(1, dt * 1.7); C.z += ((on ? (f.look > 0.6 ? 0.12 : f.look > 0.3 ? 0.95 : 0.62) : 0) - C.z) * e2; U.uSt.value += ((on && f.look > 0.6 ? 0.85 : 0) - U.uSt.value) * e2; C.w = f.w * 2.6; U.uCl.value += ((f.md === 'crawl' && Math.sin(f.w * 0.55 + f.look * 6) > -0.2 ? 0.42 : 0) - U.uCl.value) * e; f.lift = 0; return [pt, rl]; }
 const t_ = (j) => j / (NN - 1), T = new V3(), T2 = new V3(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), A = new V3(), rd = new V3(), v0 = new V3(), dd = new V3(), xh = new V3(), zh = new V3(), bk = new V3();
 // The Red Sea film (Baron, Octopus.ogv, 29–32 s) gives the side profile;
@@ -234,7 +247,7 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       }
     }
   }
-  if (crown) contacts(s,L*rs,dt,f.capture,h);
+  if (crown) contacts(s,L*rs,dt*crawlRate,f.capture,h);
   else if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
   for (let i=0; i<NA; i++) {
     const o = i*NN*3, c = s.c;
@@ -245,7 +258,7 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       const length = Math.hypot(c[a1]-c[a0],c[a1+1]-c[a0+1],c[a1+2]-c[a0+2]);
       const ratio = (a1-a0)/3 * L0*LA[i]*L/(NN-1) / Math.max(.001,length);
       D_[k+3] = mix(1,cl(Math.sqrt(ratio),.85,1.16),g*S(2,7,j));
-      A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; } }
+      A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; D_[k2 + 3] = crown ? s.contact.cover[i*NN+j] : 0; } }
   s.fresh = false; s.h = h; f.U.uN.value.needsUpdate = true; }
 
 // Widths measured across the arm mesh at each centreline sample, before
@@ -258,7 +271,7 @@ function contacts(s,scale,dt,motion,h) {
   const c=s.c;
   const data=s.contact??= {
     target:new Float32Array(c.length), shift:new Float32Array(c.length),
-    radius:new Float32Array(bodies), free:new Float32Array(bodies),
+    cover:new Float32Array(bodies), reserve:new Float32Array(bodies), radius:new Float32Array(bodies), free:new Float32Array(bodies),
     floor:new Float32Array(bodies), pairs:new Uint16Array(bodies*bodies)
   };
   const {target,shift,radius,free,floor,pairs}=data;
@@ -268,11 +281,16 @@ function contacts(s,scale,dt,motion,h) {
     const i=a*NN+j,n=i*3;
     const arm=motion.arms[a], landing=arm.state==='shorten'||arm.state==='settle';
     const pad=j>=8 && j<=10;
-    const approach=landing && pad ? 1-S(.34,1,arm.time/arm.duration) : 1;
+    const approach=landing && pad ? 1-S(.12,.94,arm.time/arm.duration) : 1;
     const weight=arm.state==='settle' && pad ? 0 : approach;
-    const mobility=motion.planted(a,j)?0:(.055+.945*weight)*S(4,6,j);
+    const mobility=motion.planted(a,j)?0:(.008+.992*weight)*S(4,6,j);
     free[i]=mobility;
-    const w=carry*mobility;
+    // Clear the landing strip sideways before the pad comes down.
+    // A tip caught below it cannot escape by passing up through it.
+    data.reserve[i]=pad && landing ? (arm.state==='settle'?1:S(0,.44,arm.time/arm.duration)) : 0;
+    // Release clearance over the entire approach. Multiplying by
+    // mobility every frame dropped the deflection in a few ticks.
+    const w=carry*(mobility && landing && pad ? Math.exp(-dt*20*(1-weight)) : mobility);
     for(let d=n;d<n+3;d++) c[d]+=shift[d]*w;
     radius[i]=scale*(.001*armWidth[j]*1.41+.0015);
     floor[i]=h.ground(c[n],c[n+2])+scale*at(HW,t_(j))*.96;
@@ -292,7 +310,9 @@ function contacts(s,scale,dt,motion,h) {
   }
   // Let the previous crossing relax along the arm before taking
   // another step. Keep a fair curve even when the base changes side.
-  for(let pass=0;pass<10;pass++) {
+  for(let pass=0;pass<15;pass++) {
+    if(pass===9) smoothContacts(data,c,motion,dt);
+    if(pass===10) limitRecoil(data,c,dt,1);
     // Spread the displacement along the muscle to avoid sharp corners.
     for(let a=0;a<NA;a++) for(let j=5;j<NN;j++){
       const i=a*NN+j,n=i*3;
@@ -306,7 +326,7 @@ function contacts(s,scale,dt,motion,h) {
           c[n]-=pull*dx;c[n+1]-=pull*dy;c[n+2]-=pull*dz;
         }
       }
-      const w=(pass<2 ? .26 : pass<6 ? .12 : pass<9 ? .04 : 0)*free[i];
+      const w=Math.min(1,dt/.024)*(pass<2 ? .26 : pass<6 ? .12 : pass<9 ? .04 : 0)*free[i];
       for(let d=n;d<n+3;d++) {
         const next=j===NN-1?d:d+3;
         c[d]+=w*((c[d-3]-target[d-3])+(c[next]-target[next])-2*(c[d]-target[d]));
@@ -327,22 +347,24 @@ function contacts(s,scale,dt,motion,h) {
       const v=cl((bd+ab*u)/bb,0,1);
       u=cl((ab*v-ad)/aa,0,1);
       const x=dx+ax*u-bx*v,y=dy+ay*u-by*v,z=dz+az*u-bz*v;
-      const d2=x*x+y*y+z*z;
+      const reserve=Math.max(mix(data.reserve[i],data.reserve[i+1],u),mix(data.reserve[k],data.reserve[k+1],v));
+      const d2=x*x+y*y*(1-reserve)+z*z;
       const gap=mix(radius[i],radius[i+1],u)+mix(radius[k],radius[k+1],v);
       if(d2>=gap*gap) continue;
       const d=Math.sqrt(d2);
       const a0=free[i]*(1-u),a1=free[i+1]*u,b0=free[k]*(1-v),b1=free[k+1]*v;
       const inv=a0*(1-u)+a1*u+b0*(1-v)+b1*v;
       if(inv<1e-5) continue;
-      const move=Math.min((gap-d)/inv,.005*scale/Math.max(.1,inv));
+      const travel=pass<10 ? .005*scale : Math.max(dt,.024)*.23;
+      const move=Math.min((gap-d)/inv,travel/Math.max(.1,inv));
       // Close to the sand, use a little more lift than sideways
       // thrust. This lets a free arm ride across a loaded one.
       // A slim tip can lie below the centre of a thick planted arm.
       // Pushing it down into the floor cannot separate them.
       const lockedA=a0+a1<.25, lockedB=b0+b1<.25;
       const sign=lockedB&&!lockedA?1:lockedA&&!lockedB?-1:y>=0?1:-1;
-      const normalY=sign*(sign*y<0 ? .20*gap:Math.abs(y)+.48*(gap-d));
-      const factor=move/Math.sqrt(x*x+normalY*normalY+z*z);
+      const normalY=(1-reserve)*sign*(sign*y<0 ? .20*gap:Math.abs(y)+.48*(gap-d));
+      const factor=move/Math.sqrt(x*x+normalY*normalY+z*z+1e-12);
       const X=x*factor,Y=normalY*factor,Z=z*factor;
       c[n]+=X*a0;c[n+1]+=Y*a0;c[n+2]+=Z*a0;
       c[n+3]+=X*a1;c[n+4]+=Y*a1;c[n+5]+=Z*a1;
@@ -350,11 +372,60 @@ function contacts(s,scale,dt,motion,h) {
       c[m+3]-=X*b1;c[m+4]-=Y*b1;c[m+5]-=Z*b1;
     }
   }
+  for(let i=0;i<bodies;i++) if(free[i]) c[3*i+1]=Math.max(c[3*i+1],floor[i]);
+  limitRecoil(data,c,dt,1.30);
+  // Darken the lower surface only. A crossing can look fused even
+  // with physical clearance if the two skins receive identical light.
+  const {cover}=data;
+  cover.fill(0);
+  for(let p=0;p<count;p+=2) {
+    const a=pairs[p], b=pairs[p+1];
+    for(let i=a;i<=a+1;i++) for(let k=b;k<=b+1;k++) {
+      const n=3*i,m=3*k, gap=radius[i]+radius[k];
+      const dx=c[n]-c[m],dy=c[n+1]-c[m+1],dz=c[n+2]-c[m+2];
+      const close=1-S(.85,3.4,(dx*dx+dz*dz+dy*dy*.42)/(gap*gap));
+      const lower=dy<0?i:k;
+      cover[lower]=Math.max(cover[lower],.48*close*S(0,.7,Math.abs(dy)/gap));
+    }
+  }
+  data.previous.set(c);
   data.ready=true;
+}
+function limitRecoil(data,c,dt,factor) {
+  const {free}=data;
+  // Limit recoil, then let the last passes keep the skin clear.
+  if(data.ready) for(let i=0;i<bodies;i++) {
+    if(!free[i]) continue;
+    const j=i%NN, n=3*i, prev=data.previous;
+    const dx=c[n]-prev[n],dy=c[n+1]-prev[n+1],dz=c[n+2]-prev[n+2];
+    const limit=dt*factor*(1.39-.89*S(10,18,j)+.3*(1-free[i]));
+    const dist2=dx*dx+dy*dy+dz*dz;
+    if(dist2>limit*limit) {
+      const w=limit/Math.sqrt(dist2);
+      c[n]=prev[n]+w*dx;
+      c[n+1]=prev[n+1]+w*dy;
+      c[n+2]=prev[n+2]+w*dz;
+    }
+  }
+}
+function smoothContacts(data,c,motion,dt) {
+  const {target,shift,free,floor}=data;
+  const previous=data.previous??=c.slice();
   for(let i=0;i<bodies;i++) {
     const n=i*3;
     if(free[i]) c[n+1]=Math.max(c[n+1],floor[i]);
-    for(let d=n;d<n+3;d++) shift[d]=c[d]-target[d];
+    // The solver can switch sides in one frame. Dampen the visible
+    // result separately so the next solve still gets the full offset.
+    const j=i%NN, arm=motion.arms[Math.floor(i/NN)];
+    const landing=arm.state==='shorten' || arm.state==='settle';
+    const lock=landing && j>=8 && j<=10;
+    const lag=lock ? (arm.state==='settle'?0:1-S(.45,1,arm.time/arm.duration)) : 1;
+    const tau=(.033+.032*S(10,19,j))*S(4,6,j)*lag;
+    const follow=free[i] && tau>0 ? 1-Math.exp(-dt/tau) : 1;
+    for(let d=n;d<n+3;d++) {
+      shift[d]=c[d]-target[d];
+      c[d]=mix(previous[d],c[d],follow);
+    }
   }
 }
 function layerArms(s, scale, weight, dt, motion) {
