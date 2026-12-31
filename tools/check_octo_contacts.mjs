@@ -21,6 +21,7 @@ try {
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
     let peakTip=0, peakArm=0, previous;
+    const supported=new Set(), settled=new Set();
     let slip=0, held=0, deep=0, worst=1, worstFrame=0;
     for(let frame=0;frame<1800;frame++) {
       BIGS.step(1/30,far);
@@ -32,6 +33,17 @@ try {
         const speed=30*Math.hypot(c[n]-previous[n],c[n+1]-previous[n+1],c[n+2]-previous[n+2]);
         if(i%20===19) peakTip=Math.max(peakTip,speed);
         peakArm=Math.max(peakArm,speed);
+      }
+      // Compare the rendered curve with its unloaded path. Check for
+      // an arch and a subsequent release on the same loose section.
+      for(let i=0;i<160;i++) {
+        const j=i%20, a=Math.floor(i/20);
+        if(j<11) continue;
+        const y=3*i+1;
+        const rise=c[y]-f.arm.contact.previous[y];
+        if(rise>.009 && c[y-3]>f.arm.contact.previous[y-3]+.003 &&
+          j<19 && c[y+3]>f.arm.contact.previous[y+3]+.003) supported.add(i);
+        if(supported.has(i) && rise<.001) settled.add(a);
       }
       previous=c.slice();
       if(f.U.uCl.value!==0 || f.U.uCo.value.x!==0) throw Error('unexpected crawl colour change');
@@ -69,10 +81,11 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {held,slip,deep,worst,worstFrame,peakTip,peakArm};
+    return {held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   });
   console.log(result);
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
+  assert(result.settled>=2,'loose arms should rise and settle after crossings');
   assert(result.deep===0,'deep arm intersection');
   assert(result.peakTip<.5 && result.peakArm<1.6,'sudden recoil after contact');
 } finally {

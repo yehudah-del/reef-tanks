@@ -374,6 +374,10 @@ function contacts(s,scale,dt,motion,h) {
   }
   for(let i=0;i<bodies;i++) if(free[i]) c[3*i+1]=Math.max(c[3*i+1],floor[i]);
   limitRecoil(data,c,dt,1.30);
+  // Store the muscle path separately. Passive lift must settle once
+  // the support moves away, without steering the next grip.
+  data.previous.set(c);
+  supportArms(data,c,count,dt);
   // Darken the lower surface only. A crossing can look fused even
   // with physical clearance if the two skins receive identical light.
   const {cover}=data;
@@ -388,8 +392,63 @@ function contacts(s,scale,dt,motion,h) {
       cover[lower]=Math.max(cover[lower],.48*close*S(0,.7,Math.abs(dy)/gap));
     }
   }
-  data.previous.set(c);
   data.ready=true;
+}
+// Treat the top of a passing arm as a moving floor. Sample the space
+// between rings too. Transfer the load along the upper arm so it arches
+// over the lower one instead of forming a point at the crossing.
+function supportArms(data,c,count,dt) {
+  const {radius,free,pairs,reserve}=data;
+  const lift=data.lift??=new Float32Array(bodies);
+  const need=data.need??=new Float32Array(bodies);
+  const room=data.room??=new Float32Array(bodies);
+  room.fill(1);
+  need.fill(0);
+  for(let p=0;p<count;p+=2) {
+    const a=pairs[p], b=pairs[p+1];
+    for(let side=0;side<2;side++) {
+      const base=side?a:b, k=side?b:a, m=3*k;
+      const dx=c[m+3]-c[m], dz=c[m+5]-c[m+2];
+      const length2=dx*dx+dz*dz+1e-10;
+      for(let i=base;i<=base+1;i++) {
+        if(!free[i] || reserve[i]) continue;
+        const n=i*3, x=c[n]-c[m], z=c[n+2]-c[m+2];
+        const t=cl((x*dx+z*dz)/length2,0,1);
+        const below=mix(c[m+1],c[m+4],t);
+        const height=c[n+1]-below;
+
+        const gap=radius[i]+mix(radius[k],radius[k+1],t);
+        const d2=((x-t*dx)**2+(z-t*dz)**2)/(gap*gap);
+        if(d2>1.9) continue;
+        if(height<=0) {
+          // Leave headroom beneath a descending or planted patch.
+          // Ease out the arch before the other arm reaches the floor.
+          if(data.reserve[k] || data.reserve[k+1] || !free[k] || !free[k+1]) {
+            const space=S(.9,1.9,d2);
+            room[i]=Math.min(room[i],space);
+            if(i%NN>5) room[i-1]=Math.min(room[i-1],space);
+            if(i%NN<NN-1) room[i+1]=Math.min(room[i+1],space);
+          }
+          continue;
+        }
+        const top=gap*1.13*Math.sqrt(1-d2/1.9);
+        const rise=(top-height)*S(0,.32,height/gap);
+        if(rise<=0) continue;
+        const j=i%NN;
+        for(let h=Math.max(-3,5-j);h<=Math.min(3,NN-1-j);h++) {
+          const w=1-S(0,3.6,Math.abs(h));
+          need[i+h]=Math.max(need[i+h],rise*w);
+        }
+      }
+    }
+  }
+  for(let i=0;i<bodies;i++) {
+    const load=need[i]*free[i]*(1-reserve[i])*room[i];
+    const tau=load>lift[i] ? .033 : .022+.083*room[i];
+    const change=(load-lift[i])*(1-Math.exp(-dt/tau));
+    lift[i]=free[i] ? lift[i]+cl(change,-dt*.52,dt*.46) : 0;
+    c[3*i+1]+=lift[i];
+  }
 }
 function limitRecoil(data,c,dt,factor) {
   const {free}=data;

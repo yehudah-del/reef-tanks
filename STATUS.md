@@ -1,10 +1,10 @@
 # Status (rewrite in place; this is not a diary)
 
 ## Now
-- Day octopus in Assets only. The owner saw fused arms, whip-like tips and flashes of colour. The crawl now favours open landing spots and makes room beside each descending grip. Loose sections can hold a curve on the sand while the rest moves. Shorter web, soft shade under a crossing and steady camouflage. No tank or camera edits. Awaiting the owner's verdict.
-- Review big.html?kind=octo&orbit=1. Watch the near-side tip as the neighbouring arm lands around 5.2 seconds and the crowded turn around 9.4 seconds. Frighten exits the crawl. The earlier &capture=film replay is separate.
-- Run node tools/check_octo.mjs for grip spacing and movement. Run node tools/check_octo_contacts.mjs with Playwright for recoil, colour and crossings in the viewer. The tests sample curves and widths. They cannot guarantee separation of every skin triangle or judge how natural the movement looks.
-- Compared with the underside film from Levy et al. in motion. Checked one minute of arm paths at 24, 30 and 60 Hz. No deep overlaps by the sampled test in those runs. One local timing comparison measured 0.83 ms before and 1.09 ms after per movement update. Same model and textures. No physical iPhone or Quadro P620 test.
+- Day octopus in Assets only. When an arm passes underneath, the upper arm now bends across several sections and settles after it passes. Grips remain planted. Leave room under descending grips. No tank or camera edits. Awaiting the owner's verdict.
+- Review big.html?kind=octo&orbit=1. Watch from the side around 6 and 8 seconds, then check the crowded turn around 44 seconds. Frighten exits the crawl. The earlier &capture=film replay is separate.
+- Run node tools/check_octo.mjs for grip spacing and movement. Run node tools/check_octo_contacts.mjs with Playwright for recoil, colour, crossings and loose sections rising and settling in the viewer. The tests sample curves and widths. They cannot guarantee separation of every skin triangle or judge how natural the movement looks.
+- Compared with the underside film from Levy et al. in motion. Checked one minute of arm paths at 24, 30 and 60 Hz. No deep overlaps by the sampled test in those runs. The full site check passed both tanks at computer and phone size and stalled on a separate coral card. Same model and textures. No physical iPhone or Quadro P620 test.
 - 2026-12-30: first plain-HTML copy of all three pages, the same versions the owner was using that day. All three open without errors at computer and phone size (simulated phone, not a real iPhone).
 - The owner's earlier private pages are separate copies. Changes here do not reach them.
 
