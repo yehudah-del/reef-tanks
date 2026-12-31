@@ -9,7 +9,8 @@ Two living 3D aquariums and a viewer for their pieces, in plain HTML and JavaScr
 |---|---|---|
 | `reef2.html` | Reef Room 2: one hand-designed coral reef, 41 kinds of fish | https://yehudah-del.github.io/reef-tanks/reef2.html |
 | `wreck.html` | The Wreck: a broken wooden galleon with its own corals, sharks and a moray | https://yehudah-del.github.io/reef-tanks/wreck.html |
-| `assets.html` | Asset Viewer: all 156 pieces, one at a time, from any angle | https://yehudah-del.github.io/reef-tanks/assets.html |
+| `tank12.html` | Twelve Fish Tank: the twelve newest fish alone over sand | https://yehudah-del.github.io/reef-tanks/tank12.html |
+| `assets.html` | Asset Viewer: all 168 pieces, one at a time, from any angle | https://yehudah-del.github.io/reef-tanks/assets.html |
 
 The two tanks are separate places. Do not blend them. They share `src/` and `models/`, so one edit can change all three pages.
 

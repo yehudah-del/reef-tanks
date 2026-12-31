@@ -1,0 +1,2 @@
+// written by tools/fishpack.py
+export const PACKED = new Set(["achilles", "banggai", "banner", "batfish", "bicolor", "birdwrasse", "boxfish", "chromis", "clowntang", "coris", "cowfish", "flame", "foxface", "hawkfish", "kasmira", "mandarin", "masked", "miniata", "moonwrasse", "moorish", "napoleon", "naso", "parrot", "picasso", "puffer", "sailfin", "squirrel", "sweetlips", "trevally", "tusk", "undulate", "xmaswrasse"]);

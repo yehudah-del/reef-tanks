@@ -10,6 +10,7 @@ Live: https://yehudah-del.github.io/reef-tanks/
 |---|---|---|
 | `reef2.html` | Reef Room 2: a living coral reef tank | `src/main.js` |
 | `wreck.html` | The Wreck: a sunken galleon with fish | `src/wreck.js` |
+| `tank12.html` | Twelve Fish Tank: the twelve newest fish alone | `src/tentank.js` |
 | `assets.html` | Asset Viewer: every fish, coral, shell and wreck piece alone in 3D | inline script + `asset_*.html` |
 
 `index.html` links to all three. The pages share `src/` and `models/`, so a change there can affect more than one page: check all three.

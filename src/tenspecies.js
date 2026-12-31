@@ -3,6 +3,7 @@
 import { SPECIES } from './species.js';
 import { MOUTH } from './mouth.js';
 import { FIT10 } from './mouths10.json.js';
+import { NEW12, EYES12, HOW12, FLAT12, STREAM12 } from './twelve.js';
 // moving mouths: shape measured by tools/mouth_fit.py ten; how far and how often = ESTIMATES from how each one feeds (motion/new10.md), same scale as src/mouth.js HOW
 const graze = { bite: 0.26, chew: [1, 4], every: [16, 45], yawn: [150, 400], calm: [-0.82, 0.22] }, pick = { bite: 0.13, chew: [0, 1], every: [5, 18], yawn: [150, 420], calm: [-0.8, 0.26] }, tube = { bite: 0.14, chew: [1, 3], every: [10, 30], yawn: [240, 600], calm: [-0.85, 0.2] };
 const HOW10 = {
@@ -81,7 +82,8 @@ export const TEN = [
     swim: { spine: 0.31, mode: 'flap', amp: 1.0, k: 0, env: 0.6, ripple: 0.2, pec: 1, pecF: 1.94, pecV: 2.0, pecAlt: 0, pecFull: true, flare: 0, idleBeat: 0, kick: 0, pause: 0, tailLag: 0, bob: 0, jitter: 0, fmul: 0.6, turnTail: 0.6, turnMax: 3.5, turnBend: 0.3, bendMax: 0.8, pitchRate: 1.8, pitchMax: 0.6, lift: 0.015, fins: [0.12, 0.12, 0.5] },
     beh: { count: 2, speed: 0.48, depth: [0.3, 2.0], range: 8, style: 'cruise' } },
 ];
+TEN.push(...NEW12); Object.assign(EYES10, EYES12); Object.assign(HOW10, HOW12);
 for (const s of TEN) { s.top = [[0, 0.01], [0.5, 0.25], [1, 0.05]]; s.bot = [[0, -0.01], [0.5, -0.25], [1, -0.05]]; const i = SPECIES.findIndex((q) => q.id === s.id); if (i >= 0) SPECIES[i] = s; else SPECIES.push(s);
-  s.sideFirst = /^(cowfish|boxfish)$/.test(s.id) ? null : [0.36, 0.56]; s.faceRelief = true; s.softBox = /^(cowfish|boxfish)$/.test(s.id) ? 0.03 : 0; s.fanTh = 0.36; s.finEase = 0.13; s.streamer = { moorish: [0.05, -9], banner: [0.3, -9], banggai: [0.3, -0.42] }[s.id] || null;   // fishkit.js: a tail fan that never folds through itself, no shading step behind the head, long fin tips that belong to their own fin
+  s.sideFirst = /^(cowfish|boxfish)$/.test(s.id) ? null : [0.36, 0.56]; s.faceRelief = true; s.eyeFlat = { picasso: [0.074, 0.3], ...FLAT12 }[s.id] || null; s.softBox = /^(cowfish|boxfish)$/.test(s.id) ? 0.03 : 0; s.fanTh = 0.36; s.finEase = 0.13; s.streamer = { moorish: [0.05, -9], banner: [0.3, -9], banggai: [0.3, -0.42], ...STREAM12 }[s.id] || null;   // fishkit.js: a tail fan that never folds through itself, no shading step behind the head, long fin tips that belong to their own fin
   s.eyes = EYES10[s.id]; if (MOUTH && FIT10[s.id]) s.mouth = { seg: 56, lift: -0.07, teeth: null, ...FIT10[s.id], ...HOW10[s.id] }; }   // top / bot: the photo's own outline (models/<id>.json) replaces them
 export const byId = Object.fromEntries(TEN.map((s) => [s.id, s]));

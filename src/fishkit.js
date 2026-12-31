@@ -357,14 +357,22 @@ export function* fishSteps(spec, lite = false) {
     return [x + q * m / l * s, y - q / l * s];
   };
   const KC = J0 ? 1 / Math.cos(Math.PI / M) : 1;   // 2026-11-19 (owner: hole through the yellow tang's forehead): with no vertex ON the ridge the ridge chord sat ~0.6 % of the half height inside the outline and the fin sheet's dark edge showed along the forehead; the two ridge vertices now land exactly on the outline
+  // FLAT CHEEK AT A HIGH EYE (spec.eyeFlat = [half width at the eye's middle, lean], body lengths, read off the top and head-on pictures; 2026-12-31, owner: 'picasso triggerfish eyes look bad'): one
+  // section shape served the whole body, so a high eye sat where the head already rounds over (half width .100 -> .027 across the eye) and its picture was dragged over the forehead into a slit
+  const EFe = P && spec.eyeFlat && spec.eyes ? { x: FX0 + spec.eyes.c[0] / 2048 * FWk, y: (MID - spec.eyes.c[1] / 2048 * CH) / Sk, r: spec.eyes.r / 2048 * FWk, z: spec.eyeFlat[0], lean: spec.eyeFlat[1] } : null;
+  const eyeK = (x) => 1 - THREE.MathUtils.smoothstep(Math.abs(x - EFe.x), 1.15 * EFe.r, 3.4 * EFe.r), eyePaint = (i) => { const j = i % M; return EFe && Math.min(j, M - 1 - j) < 2 ? 1 - THREE.MathUtils.smoothstep(Math.abs(0.5 - pos[i * 3] - EFe.x), 2.2 * EFe.r, 3.4 * EFe.r) : 0; };   // eyePaint: that strip wears the picture from above
+  const eyeZ = (x, y, z) => { if (!EFe) return z; const k = 1 - THREE.MathUtils.smoothstep(Math.abs(x - EFe.x), 1.15 * EFe.r, 3.4 * EFe.r); if (k <= 0) return z;
+    const q = (y - EFe.y) / EFe.r, Q1 = 1.0, qt = Math.max(Q1 + 0.2, (top(x) - EFe.y) / EFe.r), a = Math.abs(z), t = q <= Q1 ? EFe.z - EFe.lean * q * EFe.r : (EFe.z - EFe.lean * Q1 * EFe.r) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, (q - Q1) / (qt - Q1)), 2)));
+    return Math.sign(z) * (a + (Math.max(a, t) - a) * k * THREE.MathUtils.smoothstep(q, -2.6, -1.1)); };
   yield; for (let i = 0; i <= N; i++) { if (i % 6 === 5) yield;
     const x = Math.pow(i / N, 1.45), t = top(x), b = bot(x), yc = (t + b) / 2, h = (t - b) / 2, w = width(x);
     for (let j = 0; j < M; j++) {
-      const th = (j + J0) / M * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+      const th = (j + J0) / M * Math.PI * 2, s = Math.sin(th); let c = Math.cos(th); const row = Math.min(j, M - 1 - j), kE = EFe && row < 2 ? eyeK(x) : 0;
+      if (kE && row === 1) c += (Math.max(c, 1 - 0.12 * EFe.r / h) - c) * kE;   // the forehead between two high eyes is a flat strip of its own: its edge row stands just under the outline
       const y = yc + h * c * KC, z = w * Math.sign(s) * (P && P.wrap && c < -0.9 ? secG(-0.85) * (c < -0.97 ? 0.04 : 0.55) : secG ? secG(c) : Math.pow(Math.abs(s), spec.section || 0.85)) * fair(x, c);   // section > 1: lens-shaped, thinning into the fins
       const tx = P ? tex(x, c) : [x, yc + h * c * 0.94];
       if (P && P.wrap && c < -0.7) { const wm = w * secG(-0.7), k = THREE.MathUtils.smoothstep(-c, 0.7, 0.85); tx[1] += k * Math.max(0, Math.min(wm - Math.abs(z), h)); }   // wrap (boxfish 2026-12-27): the flank's own picture runs on round the edge under the flat belly instead of one stretched pixel row
-      push(x, y, z, U(tx[0]), V(tx[1]), 0, 0);   // photo: 2.5 % inside the outline (2026-11-19): the cut-out's edge pixels are dark and drew a seam along the forehead ridge
+      push(x, y, kE ? z + (Math.sign(z) * EFe.z * (row ? 0.8 : 0.3) - z) * kE : eyeZ(x, y, z), U(tx[0]), V(tx[1]), 0, 0);   // photo: 2.5 % inside the outline (2026-11-19): the cut-out's edge pixels are dark and drew a seam along the forehead ridge
     }
   }
   // MOVING MOUTH (src/mouth.js): the loft stops at ring MO.ring; the lips, the mouth's inside and the teeth are one piece in front of it
@@ -385,12 +393,12 @@ export function* fishSteps(spec, lite = false) {
   let E = E0; if (P && E0) { let x = E0.x, y = E0.y; for (let i = 0; i < 4; i++) { const h = (top(x) - bot(x)) / 2, k = Math.max(-1, Math.min(1, (y - bot(x)) / h - 1)), u = tex(x, k); x += E0.x - u[0]; y += E0.y - u[1]; } E = { ...E0, x, y }; }   // where the picture's eye lands on the body
   if (E) {
     const t = top(E.x), b = bot(E.x), yc = (t + b) / 2, h = (t - b) / 2;
-    const y0 = P ? E.y : yc + (E.y - yc) / 0.94, c0 = Math.max(-1, Math.min(1, (y0 - yc) / h)), z0 = width(E.x) * (secG ? secG(c0) : Math.pow(Math.sqrt(1 - c0 * c0), spec.section || 0.85));
+    const y0 = P ? E.y : yc + (E.y - yc) / 0.94, c0 = Math.max(-1, Math.min(1, (y0 - yc) / h)), z0 = eyeZ(E.x, y0, width(E.x) * (secG ? secG(c0) : Math.pow(Math.sqrt(1 - c0 * c0), spec.section || 0.85)));
     if (pe) pe.at = [0.5 - E.x, y0, z0, pe.r / 2048 * FWk];   // the eye's real place on the body (x, y, half width there, radius): water.js turns nothing outside it
-    const rings = lite ? 3 : 5, segs = lite ? 8 : spec.eyes ? 32 : 16, r = E.r * 1.08;   // moving eyes are looked at close: a round rim (16 sides showed as corners)
+    const rings = lite ? 3 : 5, segs = lite ? 8 : spec.eyes ? 32 : 16, r = E.r * (EFe ? 1.22 : 1.08);   // moving eyes are looked at close: a round rim (16 sides showed as corners)
     // 2026-12-22: a traced fish's eye dome follows the slope of the head (height above the skin at each point). It was built upright, so on a head that narrows
     // forward only its front edge came out of the skin: a second small eye ahead of the painted one (emperor, queen trigger)
-    const skin = (x, y) => { const q = Math.min(1, Math.max(0, x)), a = top(q), g = bot(q), m = (a + g) / 2, hh = Math.max(1e-4, (a - g) / 2), k = Math.max(-1, Math.min(1, (y - m) / hh)); return [width(q) * (secG ? secG(k) : Math.pow(Math.sqrt(1 - k * k), spec.section || 0.85)) * fair(q, k), ...tex(q, k)]; };
+    const skin = (x, y) => { if (EFe) { const q = Math.min(1, Math.max(0, x)), a = top(q), g = bot(q); return [EFe.z - EFe.lean * (y - EFe.y), ...tex(q, Math.max(-1, Math.min(1, (y - (a + g) / 2) / Math.max(1e-4, (a - g) / 2))))]; }   /* its own plane: past the forehead's outline the cap fell to the midline and joined the two eyes (picasso 2026-12-31) */ const q = Math.min(1, Math.max(0, x)), a = top(q), g = bot(q), m = (a + g) / 2, hh = Math.max(1e-4, (a - g) / 2), k = Math.max(-1, Math.min(1, (y - m) / hh)); return [eyeZ(q, y, width(q) * (secG ? secG(k) : Math.pow(Math.sqrt(1 - k * k), spec.section || 0.85)) * fair(q, k)), ...tex(q, k)]; };
     for (const side of [1, -1]) {
       const cs = P ? skin(E.x, y0) : null, c = push(E.x, y0, side * (z0 + r * 0.3), U(P ? cs[1] : E.x), V(P ? cs[2] : E.y), 0, 0), first = pos.length / 3;
       for (let i = 1; i <= rings; i++) {
@@ -398,7 +406,7 @@ export function* fishSteps(spec, lite = false) {
         for (let j = 0; j < segs; j++) {
           const ph = j / segs * Math.PI * 2, x = E.x + rho * Math.cos(ph), y = y0 + rho * Math.sin(ph);
           const sk = P ? skin(x, y) : null;
-          push(x, y, side * (P ? sk[0] + r * (0.34 * Math.cos(a) - 0.04) : zz), U(P ? sk[1] : x), V(P ? sk[2] : yc + (y - yc) * 0.94), 0, 0);
+          push(x, y, side * (P ? sk[0] + r * (EFe ? 0.56 * Math.cos(a) - 0.26 : 0.34 * Math.cos(a) - 0.04) : zz), U(P ? sk[1] : x), V(P ? sk[2] : yc + (y - yc) * 0.94), 0, 0);
         }
       }
       const tri = (p, q, w) => side > 0 ? idx.push(p, w, q) : idx.push(p, q, w);
@@ -416,7 +424,7 @@ export function* fishSteps(spec, lite = false) {
   yield; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const x = FX0 + FWk * i / nx, y = -FHk / 2 + FHk * j / ny;
     let d = 0, fa = x, fk = 0;
-    if (x > 1 && STR && (y > STR[0] || y < STR[1])) { fa = 1; fk = y > STR[0] ? 1 : -1; d = fk > 0 ? y - top(1) : bot(1) - y; }
+    const sl = STR && STR[2] ? STR[2] * (x - 1) : 0;   /* third number: how steeply the gap between fin and tail opens (batfish) */ if (x > 1 && STR && (y > STR[0] + sl || y < STR[1] - sl)) { fa = 1; fk = y > STR[0] + sl ? 1 : -1; d = fk > 0 ? y - top(1) : bot(1) - y; }
     else if (x > 1) { d = x - 1; fa = (y - tb) / th; fk = 2; }
     else if (x > 0) { const dt = y - top(x), db = bot(x) - y; if (dt > 0) { d = dt; fk = 1; } else if (db > 0) { d = db; fk = -1; } }
     push(x, y, 0, U(x), V(y), d, 0, fa, fk);
@@ -653,7 +661,7 @@ export function* fishSteps(spec, lite = false) {
     if (F && !P.faceOff) for (let i = 0; i < loftEnd; i++) {
       const z = pa.getZ(i), y = pa.getY(i), nxv = sgn * nrm.getX(i), x = 0.5 - pa.getX(i);
       const w = (spec.sideFirst ? THREE.MathUtils.smoothstep(nxv, 0.12, 0.3) * (1 - THREE.MathUtils.smoothstep(Math.abs(nrm.getZ(i)), spec.sideFirst[0], spec.sideFirst[1])) /* new fish 2026-12-27 (owner: 'a little plastic'): the side picture is 3x sharper than the head-on one, so it keeps every bit of face it sees at under ~2.5x stretch; a short hand-over, no double exposure */ : THREE.MathUtils.smoothstep(nxv, 0.12, 0.45)) * (1 - THREE.MathUtils.smoothstep(x, F.fade ? F.fade[0] : 0.2, F.fade ? F.fade[1] : 0.32));   /* face.fade (clown 2026-12-21): how far back the head-on picture reaches; its white band lay off the side photo's = a yellow patch + green streak on the forehead */   // 2026-11-23 (owner, blue tang head-on: 'smudged nose', eyes mirrored): the side photo's eye wrapped onto the front where the head-on picture was still faint (0.3..0.75): the head-on picture now wins from a 7 deg forward tilt
-      face[i * 3] = F.u[0] + F.u[1] * z + F.u[2] * y + (F.u[3] || 0) * x; face[i * 3 + 1] = F.v[0] + F.v[1] * z + F.v[2] * y; face[i * 3 + 2] = w;
+      face[i * 3] = F.u[0] + F.u[1] * z + F.u[2] * y + (F.u[3] || 0) * x; face[i * 3 + 1] = F.v[0] + F.v[1] * z + F.v[2] * y; face[i * 3 + 2] = EFe && P.back ? w * (1 - eyePaint(i)) : w;
     }
     g.setAttribute('aFace', new THREE.BufferAttribute(face, 3));
   }
@@ -693,7 +701,8 @@ export function* fishSteps(spec, lite = false) {
       top3[i * 3] = Math.min(1, Math.max(0, x / (T.len || 1))); top3[i * 3 + 1] = 0.5 + z / (2 * T.zmax);
       top3[i * 3 + 2] = THREE.MathUtils.smoothstep(ny - nz, spec.sideFirst ? 0.3 : 0.0, spec.sideFirst ? 0.62 : 0.85) * (T.from ? THREE.MathUtils.smoothstep(x, T.from[0], T.from[1]) * (T.to ? 1 - THREE.MathUtils.smoothstep(x, T.to[0], T.to[1]) : 1) : 1)   /* back.from (clown 2026-12-21): start behind the head band, whose edge curves differently in the two pictures (a notch in the band seen from the side) */   /* wide soft hand-over, the top photo mostly along the spine: a narrow one drew a diagonal seam where the two photos' patterns differ (emperor, clown; 2026-11-19 seam hunt) */   /* each bit of skin takes the photo that saw it more face-on: the top photo only where the surface faces more up than sideways (owner 2026-11-19: 'a horizontal line across the side' = the old ny 0.12-0.45 band reached down the flank, which the side photo shows better) */ * (1 - THREE.MathUtils.smoothstep(x, 0.86, 0.98));
     }
-    if (spec.sideFirst && P.eye) for (let i = 0; i < loftEnd; i++) top3[i * 3 + 2] *= THREE.MathUtils.smoothstep(Math.hypot(0.5 - pa.getX(i) - P.eye.x, pa.getY(i) - P.eye.y) / P.eye.r, 1.5, 2.6);   // the top view's own painted eye bulge showed as a coloured smear over the real eye (tuskfish)
+    if (spec.sideFirst && P.eye) for (let i = 0; i < loftEnd; i++) top3[i * 3 + 2] *= EFe ? THREE.MathUtils.smoothstep(Math.hypot(0.5 - pa.getX(i) - EFe.x, pa.getY(i) - EFe.y, Math.abs(pa.getZ(i)) - EFe.z) / EFe.r, 1.15, 1.6) : THREE.MathUtils.smoothstep(Math.hypot(0.5 - pa.getX(i) - P.eye.x, pa.getY(i) - P.eye.y) / P.eye.r, 1.5, 2.6);   // the top view's own painted eye bulge showed as a coloured smear over the real eye (tuskfish)
+    if (EFe) for (let i = 0; i < loftEnd; i++) top3[i * 3 + 2] = Math.max(top3[i * 3 + 2], eyePaint(i));
     // FLAT LID (2026-12-29, owner: 'fix the cowfish back it is smudged'): a boxy fish's top is ONE wide panel between its two ridge lines. A ridge point's shading normal is shared with the flank, so over the eyes and
     // behind the hump it read as 'sideways', and the whole panel fell back to the side picture's last row, dragged across the back. The panel is seen face-on from above and from nowhere else: always the top picture, down to the tail stalk
     if (P.boxy) for (let i = 0; i < loftEnd; i++) { const j = i % M; if (j !== 0 && j !== M - 1) continue; const x = 0.5 - pa.getX(i); top3[i * 3 + 2] = Math.max(top3[i * 3 + 2], THREE.MathUtils.smoothstep(x, 0.075, 0.1) * (1 - THREE.MathUtils.smoothstep(x, 0.95, 1.0))); }

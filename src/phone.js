@@ -4,6 +4,7 @@ import { WEBP } from './webp_list.js';
 import { PHONE_SIZED } from './phone_sized.js';
 import { installPack } from './pack.js';
 import { PACK_LIST } from './pack_list.js';
+import { fishPacks } from './fishpack.js';
 export const PHONE = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 // A PHONE LYING DOWN (2026-12-30, owner: 'Widescreen phone view is too wide - it's slow and shows too much sand'): the lens was set by the picture's height, so a 2.2 : 1 screen saw 75-90 degrees across.
 // tight(f) = the lens (degrees, up and down) that shows no more ACROSS than f would on a WIDE : 1 screen. Computer and upright phone unchanged. ?wide=0 = as before, ?wide=1.6 = wider
@@ -103,3 +104,4 @@ export function blackBox(on) {
 // REEF ROOM 2 ON PHONES (2026-12-25): shapes and tables in two packed files (src/pack.js), pictures too; the page asks for all of them in its first lines (mass2.html), so nothing is fetched one by one late in the load
 const P2 = PHONE && typeof window !== 'undefined' && (window.REEF2 || new URLSearchParams(location.search).get('v2') === '1'), Q2 = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 if (P2) { window.REEF2_PH = true; if (!window.WRECK && Q2.get('pack') !== '0' && typeof DecompressionStream !== 'undefined') installPack(PACK_LIST, 'models/pack/reef2'); }
+fishPacks(PHONE);   // the late fish, one file each (after installPack, which it goes round)

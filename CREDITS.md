@@ -561,3 +561,30 @@ Guy Levy, Tamar Flash and Binyamin Hochner, [Arm Coordination in Octopus Crawlin
 The Asset Viewer uses the shortening, anchoring and pushing sequence described by Levy, Flash and Hochner (2015, above) and Scott L. Hooper, [Octopus Movement: Push Right, Go Left](https://doi.org/10.1016/j.cub.2015.02.066). See also [Yekutieli et al. on arm mechanics during reaching](https://pubmed.ncbi.nlm.nih.gov/15829594/). The floor contacts, bends, forces, timing and water resistance in `src/octoPush.js` are simplified for this model. No film frames or external artwork are included.
 
 For the continuous crawl, we compared changes in speed and facing in [Movie S1](https://ars.els-cdn.com/content/image/1-s2.0-S0960982215002663-mmc2.mp4) and Movie S2. The first arm curves are estimated from S2. [Silke Baron's Red Sea footage](https://commons.wikimedia.org/wiki/File:Octopus.ogv) guided the grouping of the trailing arms. The [3D pearl octopus study](https://doi.org/10.1038/s41586-025-09379-z) helped locate the bend beside a grip. These species and settings differ. We did not copy stroke timings across species.
+
+## Twelve more fish (2026-12-31)
+Reference photos given to the free Gemini in Chrome; shapes and skins were made from the pictures it returned.
+- batfish/i39.jpg | iNaturalist photo 333085771 | CC-BY | (c) portioid, some rights reserved (CC BY) | https://www.inaturalist.org/photos/333085771 | https://www.inaturalist.org/observations/190054439
+- batfish/i44.jpg | iNaturalist photo 333085726 | CC-BY | (c) portioid, some rights reserved (CC BY) | https://www.inaturalist.org/photos/333085726 | https://www.inaturalist.org/observations/190054439
+- birdwrasse/i39.jpg | iNaturalist photo 33044918 | CC-BY | (c) Roger Rittmaster, some rights reserved (CC BY) | https://www.inaturalist.org/photos/33044918 | https://www.inaturalist.org/observations/21364089
+- birdwrasse/i8.jpg | iNaturalist photo 435086629 | CC-BY | (c) Alison Copeland, some rights reserved (CC BY) | https://www.inaturalist.org/photos/435086629 | https://www.inaturalist.org/observations/243953708
+- chromis/i15.jpg | iNaturalist photo 338080671 | CC0 | no rights reserved | https://www.inaturalist.org/photos/338080671 | https://www.inaturalist.org/observations/192568015
+- chromis/i32.jpg | iNaturalist photo 754244508 | CC-BY | (c) Christopher Martin, some rights reserved (CC BY) | https://www.inaturalist.org/photos/754244508 | https://www.inaturalist.org/observations/410139206
+- coris/i28.jpg | iNaturalist photo 351254430 | CC-BY | (c) Don Loarie, some rights reserved (CC BY) | https://www.inaturalist.org/photos/351254430 | https://www.inaturalist.org/observations/199200239
+- coris/i41.jpg | iNaturalist photo 40686219 | CC-BY | (c) desertnaturalist, some rights reserved (CC BY) | https://www.inaturalist.org/photos/40686219 | https://www.inaturalist.org/observations/26214912
+- kasmira/i10.jpg | iNaturalist photo 19552626 | CC-BY-SA | (c) Ewout Knoester, some rights reserved (CC BY-SA) | https://www.inaturalist.org/photos/19552626 | https://www.inaturalist.org/observations/13344886
+- kasmira/i64.jpg | iNaturalist photo 12786876 | CC-BY | (c) Robert Taylor, some rights reserved (CC BY) | https://www.inaturalist.org/photos/12786876 | https://www.inaturalist.org/observations/9412947
+- napoleon/i0.jpg | iNaturalist photo 294332977 | CC-BY | (c) Sockrosma, some rights reserved (CC BY) | https://www.inaturalist.org/photos/294332977 | https://www.inaturalist.org/observations/169753605
+- napoleon/i32.jpg | iNaturalist photo 723971339 | CC-BY | (c) Tom Fletcher, some rights reserved (CC BY) | https://www.inaturalist.org/photos/723971339 | https://www.inaturalist.org/observations/394874548
+- naso/i13.jpg | iNaturalist photo 501753072 | CC-BY | (c) Thomas Irvine, some rights reserved (CC BY) | https://www.inaturalist.org/photos/501753072 | https://www.inaturalist.org/observations/279415061
+- naso/i15.jpg | iNaturalist photo 458761411 | CC-BY | (c) cello caruso-turiello, some rights reserved (CC BY) | https://www.inaturalist.org/photos/458761411 | https://www.inaturalist.org/observations/255938844
+- puffer/i35.jpg | iNaturalist photo 452062151 | CC-BY-SA | (c) Micha Baum, some rights reserved (CC BY-SA) | https://www.inaturalist.org/photos/452062151 | https://www.inaturalist.org/observations/252524913
+- puffer/i71.jpg | iNaturalist photo 43199657 | CC-BY | (c) Dan Schofield, some rights reserved (CC BY) | https://www.inaturalist.org/photos/43199657 | https://www.inaturalist.org/observations/27743814
+- sailfin/i5.jpg | iNaturalist photo 151428942 | CC0 | no rights reserved | https://www.inaturalist.org/photos/151428942 | https://www.inaturalist.org/observations/91535346
+- sailfin/i51.jpg | iNaturalist photo 502297365 | CC-BY | (c) Attila Oláh, some rights reserved (CC BY) | https://www.inaturalist.org/photos/502297365 | https://www.inaturalist.org/observations/279709472
+- squirrel/i0.jpg | iNaturalist photo 420397421 | CC0 | no rights reserved | https://www.inaturalist.org/photos/420397421 | https://www.inaturalist.org/observations/236312056
+- squirrel/i50.jpg | iNaturalist photo 244187797 | CC0 | no rights reserved | https://www.inaturalist.org/photos/244187797 | https://www.inaturalist.org/observations/142433411
+- trevally/i18.jpg | iNaturalist photo 33539669 | CC-BY | (c) Roger Rittmaster, some rights reserved (CC BY) | https://www.inaturalist.org/photos/33539669 | https://www.inaturalist.org/observations/21662572
+- trevally/i3.jpg | iNaturalist photo 755342103 | CC-BY | (c) Robin White, some rights reserved (CC BY) | https://www.inaturalist.org/photos/755342103 | https://www.inaturalist.org/observations/410672894
+- undulate/i10.jpg | iNaturalist photo 296001510 | CC-BY | (c) Storm Martin, some rights reserved (CC BY) | https://www.inaturalist.org/photos/296001510 | https://www.inaturalist.org/observations/170656718
+- undulate/i27.jpg | iNaturalist photo 245353614 | CC-BY | (c) Juraj Ahel, some rights reserved (CC BY) | https://www.inaturalist.org/photos/245353614 | https://www.inaturalist.org/observations/143089621

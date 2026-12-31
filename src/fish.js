@@ -1,4 +1,5 @@
 // Fish: one instanced mesh per species, each fish steering on its own around the reef.
+import { slim } from './slim.js';
 import * as THREE from 'three';
 import { buildFishGeometry, fishSteps, fishTextures } from './fishkit.js';
 import { geoKey } from './phlod.js';
@@ -20,8 +21,8 @@ const CLOWN_OLD = typeof location !== 'undefined' && new URLSearchParams(locatio
 
 const ROOM = typeof window !== 'undefined' && (!!window.MASS || new URLSearchParams(location.search).has('mass'));   // = world.js MASS (not imported: world.js imports this file)
 // PRISM SCALES IN REEF ROOM 2 (owner 2026-12-29, after the three-fish trial: 'so do all the shimmering fish'): wrasses, parrotfish, angels, damsels, the shiny planktivores. Strength, layer nm, spread nm, light inside the scale.
-// Left out because their real skin does not shimmer: cowfish + boxfish (armour), mandarin (slime, no scales), lionfish, grouper, hawkfish, triggers, tangs, sweetlips, clownfish. ?prism=0 = off, ?prism=k = all x k.
-const PRISM2 = { parrot: [0.8, 440, 80, 0.6], moonwrasse: [0.85, 455, 80, 0.6], xmaswrasse: [0.85, 450, 80, 0.6], tusk: [0.6, 450, 75, 0.5], cleaner: [0.5, 470, 60, 0.5], bluedamsel: [1.3, 475, 70, 0.6], humbug: [0.4, 465, 70, 0.4], queenangel: [0.9, 440, 85, 0.6],
+// Left out because their real skin does not shimmer: cowfish + boxfish (armour), mandarin (slime, no scales), lionfish, grouper, hawkfish, triggers, tangs (naso, sailfin too), puffer (no scales), batfish, sweetlips, clownfish. ?prism=0 = off, ?prism=k = all x k.
+const PRISM2 = { birdwrasse: [0.8, 470, 75, 0.55], coris: [0.55, 455, 80, 0.5], napoleon: [0.55, 460, 80, 0.5], chromis: [0.6, 475, 70, 0.5], trevally: [0.35, 470, 80, 0.4], kasmira: [0.2, 440, 75, 0.35], squirrel: [0.12, 430, 60, 0.3], parrot: [0.8, 440, 80, 0.6], moonwrasse: [0.85, 455, 80, 0.6], xmaswrasse: [0.85, 450, 80, 0.6], tusk: [0.6, 450, 75, 0.5], cleaner: [0.5, 470, 60, 0.5], bluedamsel: [1.3, 475, 70, 0.6], humbug: [0.4, 465, 70, 0.4], queenangel: [0.9, 440, 85, 0.6],
   emperor: [0.6, 455, 80, 0.5], french: [0.7, 445, 85, 0.5], regal: [0.6, 445, 80, 0.5], blueface: [0.8, 450, 85, 0.6], flame: [0.5, 435, 75, 0.5], bicolor: [0.28, 455, 80, 0.3], goldief: [0.38, 430, 75, 0.45], goldiem: [0.75, 430, 80, 0.6], gramma: [0.65, 440, 75, 0.6], banggai: [0.6, 460, 80, 0.5] };
 const PQ_ = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('prism') : null;
 const prismOf = (sp) => { const p = sp.prism || (typeof window !== 'undefined' && window.REEF2 && PRISM2[sp.id]); if (!p || PQ_ === '0') return null; const k = !sp.prism && +PQ_ > 0 ? +PQ_ : 1; return new THREE.Vector4(p[0] * k, p[1], p[2], p[3]); };
@@ -183,14 +184,14 @@ export class FishSystem {
           fan: new THREE.Vector4(...(sw.fan || [0, 0, 0]), sw.lion ? 2 : 0), fanBase: geo.userData.fanBase ? new THREE.Vector4(...geo.userData.fanBase) : null } : {}),
         pecOpen: sw.pecOpen ? sw.pecOpen * Math.PI / 180 : sp.photoData && sp.photoData.pectoral && sp.photoData.pectoral.open ? sp.photoData.pectoral.open * Math.PI / 180 : 0,   // swim.pecOpen (deg, measured in a clip) beats the photo's   // measured in the top photo
       });
-      const film = pecOp ? 4 : sp.finGlass ? 5 : 0, mat = mkMat(film); if (film) addFilm(geo);
+      const film = pecOp ? 4 : sp.finGlass ? 5 : 0, mat = mkMat(film); if (film) addFilm(geo); slim(geo);
       mat.alphaToCoverage = !pecOp && !sp.finGlass;   // 2026-11-20 (owner: lionfish 'the dark line shows to me too'): with the blended see-through pass the solid pass's coverage dither (alpha just under 0.9) and the blended pass both drew the soft edge pixels -> a dotted dark outline along every thin ray; that pass alone now draws soft edges (emperor A/B: no visible change)
       const im = new THREE.InstancedMesh(geo, mat, n);
       // CLEAR FINS (species finGlass, lionfish 2026-12-22): solid from 0.92 (body, thick rays), everything softer is blended film (tools/glass_fins.py). Until v230 the split sat at 0.5 and the half-clear
       // pixels above it were drawn by coverage dither: owner, "transparency turns into dots".
       // FAR TIER (PERF.md 2026-11-18: 8 species = 1.54 M fish triangles, budget 1.5 M for the whole frame): a light mesh of the
       // same fish (fishkit lite), same materials; a child of im so everything that hides or shows im takes it along
-      yield; const geoL = yield* fishSteps(sp, true); yield; if (film) addFilm(geoL); const imL = new THREE.InstancedMesh(geoL, mat, n);
+      yield; const geoL = yield* fishSteps(sp, true); yield; if (film) addFilm(geoL); slim(geoL); const imL = new THREE.InstancedMesh(geoL, mat, n);
       imL.frustumCulled = false; imL.castShadow = false; imL.count = 0; imL.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       const swimL = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), swim2L = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
       swimL.setUsage(THREE.DynamicDrawUsage); swim2L.setUsage(THREE.DynamicDrawUsage); geoL.setAttribute('aSwim', swimL); geoL.setAttribute('aSwim2', swim2L);

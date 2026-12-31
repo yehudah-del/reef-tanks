@@ -4,7 +4,7 @@
 // Fish pecking at snails, how often, how long, how many pecks: OUR ESTIMATES. In Relax the visit waits until the lens is in place (S.ask in src/calmcam.js). ?visits=0 = off, ?visitevery=s
 import * as THREE from 'three'; import { critters } from './calmcam.js';
 const Q = new URLSearchParams(location.search), R = Math.random, EVERY = +(Q.get('visitevery') || 0), V3 = THREE.Vector3;
-const CLAM = { queentrigger: 1, clowntrigger: 1, picasso: 1, moonwrasse: 1, xmaswrasse: 1, tusk: 1, copperband: 0.9, longnose: 0.8, emperor: 0.7, queenangel: 0.7, french: 0.7, blueface: 0.7, regal: 0.6, flame: 0.6, bicolor: 0.6 }, SNAIL = { queentrigger: 1, clowntrigger: 1, picasso: 1, moonwrasse: 1, xmaswrasse: 1, tusk: 1, boxfish: 0.7, cowfish: 0.6 };
+const CLAM = { queentrigger: 1, clowntrigger: 1, picasso: 1, moonwrasse: 1, xmaswrasse: 1, tusk: 1, copperband: 0.9, longnose: 0.8, emperor: 0.7, queenangel: 0.7, french: 0.7, blueface: 0.7, regal: 0.6, flame: 0.6, bicolor: 0.6, undulate: 1, puffer: 0.9, coris: 0.9, birdwrasse: 0.8, napoleon: 0.8 }, SNAIL = { queentrigger: 1, clowntrigger: 1, picasso: 1, moonwrasse: 1, xmaswrasse: 1, tusk: 1, boxfish: 0.7, cowfish: 0.6, undulate: 1, puffer: 1, coris: 1, birdwrasse: 0.7, napoleon: 1 };
 const BODY = { murex: [0.26, 0.32, 0.38], triton: [0.23, 0.30, 0.32], conch: [0.30, 0.38, 0.42] };   // middle height, half height, half width (as in poke.js)
 export function visits({ fish, camera, calm, clear, net = null, tame = 'followed' }) {
   const S = { next: EVERY || 90 + R() * 80, v: null, ask: null, askT: 0, n: 0, kinds: [], log: [], calmT: -1, off: Q.get('visits') === '0' }, d = new V3(), p = new V3(), look = new V3(), box = new V3();
