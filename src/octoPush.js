@@ -11,13 +11,24 @@ const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 // Uneven sectors measured near the 8th sample in Movie S2, frames
 // 0, 44 and 75. The sectors guide free reaches, not the body path.
 const spread = [-2.41,-2.06,-1.72,-.96,.14,1.18,1.61,2.29];
-const lengths = [.62,.76,.67,.81,.55,.48,.60,.84];
-const curls = [-1.2,-.7,-1.5,4.1,-3.1,-4.5,1.7,-.6];
+// Approximate tangent samples from the first underside frame. They
+// initialise the chain once. No pose is replayed or restored later.
+const start = [
+  [-2.23,-2.42,-2.58,-2.74,-2.86,-2.35],
+  [-1.78,-2.02,-2.42,-2.94,-3.02,-2.84],
+  [-1.03,-.97,-.90,-.90,-1.11,-.69],
+  [-.30,-.38,-.36,.71,1.39,2.75],
+  [.43,.89,-.09,.13,1.31,3.35],
+  [1.52,1.54,1.54,.61,-.13,-1.88],
+  [1.98,1.76,1.60,1.70,1.79,2.47],
+  [2.19,2.17,2.26,2.56,2.50,2.15]
+];
+const lengths = [.50,.56,.48,.66,.67,.49,.63,.86];
 function arm(i) {
   return {i, points:Array.from({length:count},()=>({x:0,z:0,lift:0})),
-    state:'free', time:0, duration:1, wait:0, reach:0, curl:curls[i], wantedCurl:curls[i],
-    angle:spread[i], target:spread[i], next:[3,.2,4,.1,2.8,1.4,5,4.4][i], length:lengths[i]/19,
-    contraction:1, force:0, pins:[]};
+    state:'free',time:0,duration:1,wait:0,reach:-10,curl:0,
+    angle:start[i][0],target:start[i][0],length:lengths[i]/19,
+    contraction:1,force:0,pins:[]};
 }
 
 // The neural command is a change of resting length. Only a load-bearing
@@ -25,32 +36,61 @@ function arm(i) {
 export function crawl({single=false, adhesion=true, seed=391}={}) {
   const random = () => (seed=seed*16807%2147483647)/2147483647;
   const arms=Array.from({length:8},(_,i)=>arm(i));
-  let x=0,z=1.45,yaw=0,vx=0,vz=0,elapsed=0,delay=.18,clock=0;
-  let gaze=0,lookTime=2.6,started=false;
+  let x=0,z=1.45,yaw=single?0:1.32,vx=0,vz=0,elapsed=0,delay=0,clock=0;
+  let gaze=yaw,turn=0,started=false,nextProbe=.3,nextLook=2.1,tone=0;
+  for(const a of arms) a.angle+=yaw;
+
   function begin(a,state,duration) {
     a.state=state; a.time=0; a.duration=duration;
   }
   function choose() {
-    // Bias the choice of working arms towards the open floor. This only
-    // selects a muscle to recruit. It never sets a velocity or position.
+    // The direction of travel biases which arm takes the load. Facing
+    // stays fixed on a bearing between looks (Levy et al., movies S1/S2).
     const radius=Math.hypot(x,z);
     const dir=Math.atan2(x,z)-Math.atan(2.4*(radius-1.45));
-    if(clock>lookTime) { gaze=(random()-.5)*1.45;lookTime=clock+2+random()*4; }
-    yaw+=wrap(dir+gaze-yaw)*step*.78;
-    if((delay-=step)>0) return;
-    let best, score=.25;
+    if(!single && clock>=nextLook) {
+      gaze+=wrap(dir+Math.PI*(random()-.5)*1.7-gaze);
+      nextLook=clock+2.7+4.4*random();
+    }
+    turn+=(2.8*Math.sin(wrap(gaze-yaw)*.83)-3.15*turn)*step;
+    yaw+=turn*step;
+    if(!single && clock>=nextProbe) {
+      // A probe aims at one patch of sand rather than swinging with the head.
+      const a=arms[2+Math.floor(random()*4)];
+      if(a.state==='free') {
+        a.reach=clock;
+        const angle=yaw+.71*spread[a.i]+(random()-.5)*.7;
+        a.goalX=x-.6*Math.cos(angle);
+        a.goalZ=z+.6*Math.sin(angle);
+        a.curl=(a.i<4?1:-1)*(.7+2.8*random());
+      }
+      nextProbe=clock+1.55+random()*2.4;
+    }
+
+    // A new arm must gather and land BEFORE the current push ends.
+    // Estimate how much extension remains, including arms preparing to grip.
+    delay-=step;
+    if(delay>0) return;
+    let reserve=0;
     for(const a of arms) {
-      if(a.state!=='free'||a.wait>0||(single&&a.i!==7)) continue;
-      const p=a.points[grip], dx=x-p.x,dz=z-p.z;
+      if(a.state==='shorten'||a.state==='settle') reserve+=1;
+      if(a.state==='push') reserve+=1-a.time/a.duration;
+    }
+    if(reserve>1.15) return;
+    let best, score=-Infinity;
+    for(const a of arms) {
+      if(a.state!=='free'||a.wait>0||clock-a.reach<1.45||(single&&a.i!==7)) continue;
+      const p=a.points[grip],dx=x-p.x,dz=z-p.z;
       const aim=(-dx*Math.cos(dir)+dz*Math.sin(dir))/Math.max(.01,Math.hypot(dx,dz));
-      const value=single?1:aim+.26*random();
+      const natural=-Math.cos(yaw+spread[a.i]-dir);
+      const value=.55*aim+.45*natural+.13*random();
       if(value>score) { best=a; score=value; }
     }
-    if(!best) return;
-    begin(best,'shorten',.42+.28*random());
-    best.stroke=.31+random()*.067;
-    best.target=spread[best.i]+.46*wrap(dir+Math.PI-yaw-spread[best.i]);
-    delay=single?6:.59+random()*.76+(random()<.18?1.1:0);
+    if(!best || (!single && score<.04)) return;
+    begin(best,'shorten',.32+.23*random());
+    best.stroke=.30+random()*.064;
+    best.target=spread[best.i]+.56*wrap(dir+Math.PI-yaw-spread[best.i]);
+    delay=single?6:.38+.22*random();
   }
   function drive(a,L) {
     a.wait-=step; a.time+=step; a.force=0;
@@ -80,8 +120,8 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       a.contraction=.64+.78*extension;
       const p=a.points[grip],dx=x-p.x,dz=z-p.z,d=Math.max(.001,Math.hypot(dx,dz));
       const rest=a.start+(a.stroke*L-a.start)*extension;
-      const load=Math.min(1,a.time/.09)*ease((1-u)/.14);
-      a.force=Math.min(.9*a.pins.length,106*Math.max(0,rest-d))*load;
+      const load=ease(a.time/.12)*ease((1-u)/.23);
+      a.force=Math.min(.9*a.pins.length,34*Math.max(0,rest-d))*load;
       vx+=step*a.force*dx/d; vz+=step*a.force*dz/d;
       if(u===1) {
         // Keep the loaded shape while the last attachment still bears
@@ -89,10 +129,14 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         begin(a,'peel',.23);
       }
     } else if(a.state==='peel' && u===1) {
+      // A released tip can stay curled as the weight moves elsewhere.
+      // Keep this local to the distal arm and let tension ease it open.
+      a.release=clock;
+      a.roll=(a.i<4?-1:1)*(.8+1.9*Math.abs(Math.sin(a.angle*3+clock)));
       a.pins=[];begin(a,'recover',.54+.25*random());
     } else if(a.state==='recover') {
       a.contraction=1.42-.42*ease(u);
-      if(u===1) { begin(a,'free',1);a.wait=.16+random()*.6; }
+      if(u===1) { begin(a,'free',1);a.wait=.05+random()*.25; }
     }
   }
 
@@ -100,14 +144,11 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
   // the tip. Shortening acts on the first eight spans only. An attached
   // patch and the resting tail beyond it stay in the floor frame.
   function shape(a,L,init) {
-    if(clock>a.next && a.state==='free') {
-      a.next=clock+1.3+random()*3.4;
-      a.target=spread[a.i]+(random()-.5)*.62;
-      a.wantedCurl=(random()-.5)*9;
-      a.reach=clock;
-    }
-    a.curl+=(a.wantedCurl-a.curl)*step*1.65;
-    a.angle+=(a.target-a.angle)*step*3;
+    const age=clock-a.reach;
+    const reaching=age<2.2 && a.state==='free';
+    if(reaching) a.target=Math.atan2(a.goalZ-z,x-a.goalX);
+    const target=reaching?a.target:yaw+(a.state==='free'?spread[a.i]:a.target);
+    a.angle+=wrap(target-a.angle)*step*(reaching?4.6:2.3);
     const pts=a.points, pin=a.pins.length>0, pushing=a.state==='push';
     const root=pts[0]; root.x=x;root.z=z;
     const u=a.time/a.duration;
@@ -116,7 +157,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     const taut=a.state==='settle'?0:pushing?ease(u/.27):1;
     const end=pts[grip];
     const direct=Math.atan2(end.z-z,x-end.x);
-    const bend=wrap(direct-yaw-a.angle);
+    const bend=wrap(direct-a.angle);
     const raising=a.state==='shorten'?Math.sin(Math.PI*u)**2:0;
     for(let j=1;j<count;j++) {
       const p=pts[j],b=pts[j-1],t=j/19;
@@ -131,37 +172,59 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         }
         continue;
       }
-      const wave=a.reach?(clock-a.reach)*.82-t:-1;
-      const search=a.state==='free'&&wave>0&&wave<.6?Math.sin(Math.PI*wave/.6)**2:0;
+      const wave=age*.79-t;
+      const search=reaching?ease(wave/.32)*(1-ease((wave-.42)/.62)):0;
       const arch=raising*ease(j/4)*(1-ease((j-7)/5));
-      const sign=a.i<4?-1:1;
-      // The thick end starts in its own sector. More distal spans fold
-      // into loose bundles until a reach travels through them.
-      const bunch=sign*(1.94-Math.abs(a.angle))*.61;
-      const aim=yaw+a.angle+sign*(-.08+.14*ease(t*1.6))
-        +bunch*ease((t-.14)/.58)*(1-search)
-        +a.curl*ease((t-.61)/.41)+.56*sign*(arch-search);
-      // Curling up uses part of the length of a span. Reduce the
-      // horizontal projection rather than stretching the tip to lift it.
-      const tip=ease((t-.69)/.31);
       const roll=a.state==='recover'?Math.sin(Math.PI*u):0;
-      const rise=(.54*search+.40*roll)*Math.sin(Math.PI*ease((t-.18)/.82));
-      const pitch=rise+.88*tip*Math.min(1,Math.abs(a.curl)/4);
-      const len=L*a.length*(j<=grip?a.contraction:1)*Math.cos(pitch);
-      const dx=p.x-b.x,dz=p.z-b.z;
-      const angle=Math.atan2(dz,-dx);
-      const follow=step*(6-3*t+10*search+6*arch);
-      let turn=init?aim:angle+wrap(aim-angle)*follow;
-      if(j>1 && !init) {
-        const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
-        const maxTurn=.34+.61*ease((t-.47)/.35);
-        turn=prior+Math.max(-maxTurn,Math.min(maxTurn,wrap(turn-prior)));
+      const tip=ease((t-.68)/.32);
+      const since=clock-(a.release??-10);
+      const loose=a.state==='free'||a.state==='recover';
+      const hook=loose && !reaching && since<2.6 ?
+        a.roll*ease((since-.24*tip)/.55)*(1-ease((since-.85)/1.75)):0;
+      const curl=tip*(hook+a.curl*ease((wave-.34)/.48)*(1-ease((age-1.75)/.45)));
+      const effort=Math.max(search,arch,roll*(1-t));
+      const fold=pin && j<grip ? ease((j-1)/5)*ease((grip-j)/2)*(.054-.035*taut):0;
+      const lift=L*(fold+.059*arch+.087*search*t+.043*roll*ease((j-4)/4)*(1-ease((j-10)/6))
+        +.012*Math.abs(curl));
+      const verticalLimit=L*.4*step;
+      p.lift+=Math.max(-verticalLimit,Math.min(verticalLimit,.15*(lift-p.lift)));
+      if(a.state==='settle' && j>=grip && j<=grip+2) p.lift*=1-ease(u*3);
+      const length=L*a.length*(j<=grip?a.contraction:1)*(1+.23*search);
+      const dy=p.lift-b.lift;
+      const len=Math.sqrt(Math.max(length*length*.36,length*length-dy*dy));
+      if(init) {
+        const q=Math.max(0,(j-3)*5/16), k=Math.min(4,Math.floor(q));
+        const angle=yaw+start[a.i][k]+(q-k)*(start[a.i][k+1]-start[a.i][k]);
+        p.x=b.x-len*Math.cos(angle); p.z=b.z+len*Math.sin(angle);
+        continue;
       }
-      const dist=init?len:len+.24*(Math.hypot(dx,dz)-len);
-      let nx=b.x-dist*Math.cos(turn), nz=b.z+dist*Math.sin(turn);
+      // Sand friction acts on each span in world space. Only a lifted
+      // span follows the active reach. A slack, grounded one stays put
+      // until its neighbour pulls it taut or folds it under compression.
+      const dx=p.x-b.x,dz=p.z-b.z;
+      const dist=Math.sqrt(dx*dx+dz*dz);
+      const angle=Math.atan2(dz,-dx);
+      const base=1-ease((j-2)/6);
+      const strength=base*5+effort*10+Math.abs(curl)*2;
+      let aim=a.angle+curl+(a.i<4?-1:1)*.8*arch;
+      if(search>0) aim=Math.atan2(a.goalZ-b.z,b.x-a.goalX)+curl;
+      let theta=angle+wrap(aim-angle)*step*strength;
+      if(j>1) {
+        const prev=pts[j-2], prior=Math.atan2(b.z-prev.z,prev.x-b.x);
+        const maxTurn=.32+.57*ease((t-.35)/.58);
+        const bend=wrap(theta-prior);
+        theta=prior+Math.max(-maxTurn,Math.min(maxTurn,bend));
+      }
+      const slack=len*(1-effort)*(.015+.13*(1-base));
+      const extension=dist-len;
+      const correction=Math.sign(extension)*Math.max(0,Math.abs(extension)-slack);
+      const radius=dist-correction*(.61+.26*effort);
+      let nx=b.x-radius*Math.cos(theta), nz=b.z+radius*Math.sin(theta);
       if(pin&&j<grip) {
         const v=j/grip;
-        const arc=.016*L*Math.sin(v*Math.PI)*Math.sin(bend);
+        // The loaded section bows near the foot. Strain is concentrated
+        // on the body side of the contact, leaving the tip at rest.
+        const arc=.075*L*v*v*Math.sin(v*Math.PI)*Math.sin(bend);
         nx=x+(1-taut)*a.base[j].x+taut*((end.x-x)*v+arc*Math.sin(direct));
         nz=z+(1-taut)*a.base[j].z+taut*((end.z-z)*v+arc*Math.cos(direct));
       }
@@ -171,13 +234,6 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       const speed2=(nx-p.x)**2+(nz-p.z)**2;
       const damping=init?1:limit/Math.sqrt(limit*limit+speed2);
       p.x+=(nx-p.x)*damping; p.z+=(nz-p.z)*damping;
-      const contactZone=ease((j-5)/3)*(1-ease((j-10)/3));
-      const lift=L*(.053*arch+.075*search*t+.045*roll*contactZone
-        +.065*tip**1.4*Math.min(1,Math.abs(a.curl)/4));
-      // Settle the pad before asking it to carry any load.
-      if(a.state==='settle' && j>=grip && j<=grip+2) p.lift*=1-ease(u*3);
-      const verticalLimit=L*.46*step;
-      p.lift+=init?lift-p.lift:Math.max(-verticalLimit,Math.min(verticalLimit,.19*(lift-p.lift)));
     }
   }
   return {
@@ -201,15 +257,19 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         elapsed-=step;clock+=step;
         choose();
         for(const a of arms) drive(a,L);
-        vx*=Math.exp(-step*9);vz*=Math.exp(-step*9);
+        // Let the body carry momentum through the change of support.
+        const drag=Math.exp(-step*(1.9+3*Math.hypot(vx,vz)));
+        vx*=drag;vz*=drag;
         x+=vx*step;z+=vz*step;
         for(const a of arms) shape(a,L,false);
+        const load=arms.reduce((total,a)=>total+a.force,0);
+        tone+=(load-tone)*step*3.8;
       }
       f.speed=Math.hypot(vx,vz);
-      f.pos.set(x,h.ground(x,z)+L*(.159+.073*f.speed),z);
+      f.pos.set(x,h.ground(x,z)+L*(.139+.039*tone),z);
       f.yaw=yaw; f.yr=0; f.own=true; f.g=1;
       f.pa=f.sq=f.V=f.sv=0;
-      f.pitch=.54+.18*f.speed; f.bo=-1.16-.23*f.speed;
+      f.pitch=.52+.115*tone; f.bo=-1.10-.16*tone;
     }
   };
 }

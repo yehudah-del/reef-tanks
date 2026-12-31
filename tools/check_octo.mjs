@@ -10,6 +10,7 @@ function run(options, fps, seconds) {
   const body={K:{len:.8},pos:{set(x,y,z){Object.assign(this,{x,y,z});}}};
   const floor={ground:()=>0};
   const phases=new Set(), working=new Set();
+  const path=[];
   let travel=0, last, held=0, peak=0;
   for(let frame=0;frame<fps*seconds;frame++) {
     model.advance(body,1/fps,floor);
@@ -17,6 +18,7 @@ function run(options, fps, seconds) {
     assert(Math.hypot(x,z)<2.5, 'outside stage');
     if(last) travel+=Math.hypot(x-last.x,z-last.z);
     last={x,z};
+    path.push({x,z,yaw:body.yaw});
     for(const a of model.arms) {
       phases.add(a.state);
       if(a.force>0) {
@@ -42,6 +44,21 @@ function run(options, fps, seconds) {
   }
   assert(peak<1.7,'arm recoiled too quickly '+peak);
   for(const state of ['shorten','settle','push','peel','recover']) assert(phases.has(state));
+  // Detect stop-start propulsion and steering locked to the head.
+  // These are regression limits for the default scene, not species norms.
+  if(!options.single) {
+    const span=Math.round(.2*fps), distances=[];
+    let sideways=0;
+    for(let i=span;i<path.length;i++) {
+      const dx=path[i].x-path[i-span].x,dz=path[i].z-path[i-span].z;
+      const d=Math.hypot(dx,dz), yaw=path[i-Math.floor(span/2)].yaw;
+      distances.push(d);
+      if(Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.7*d) sideways++;
+    }
+    const mean=distances.reduce((a,b)=>a+b,0)/distances.length;
+    assert(distances.filter(d=>d<.2*mean).length<.05*distances.length,'stalls between pushes');
+    assert(sideways>.25*distances.length,'turns to face every step');
+  }
   return {travel,held,working:[...working],x:last.x,z:last.z,peak};
 }
 

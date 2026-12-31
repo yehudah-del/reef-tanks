@@ -559,3 +559,5 @@ Guy Levy, Tamar Flash and Binyamin Hochner, [Arm Coordination in Octopus Crawlin
 ### Octopus propulsion
 
 The Asset Viewer uses the shortening, anchoring and pushing sequence described by Levy, Flash and Hochner (2015, above) and Scott L. Hooper, [Octopus Movement: Push Right, Go Left](https://doi.org/10.1016/j.cub.2015.02.066). See also [Yekutieli et al. on arm mechanics during reaching](https://pubmed.ncbi.nlm.nih.gov/15829594/). The floor contacts, bends, forces, timing and water resistance in `src/octoPush.js` are simplified for this model. No film frames or external artwork are included.
+
+For the continuous crawl, we compared changes in speed and facing in [Movie S1](https://ars.els-cdn.com/content/image/1-s2.0-S0960982215002663-mmc2.mp4) and Movie S2. The first arm curves are estimated from S2. [Silke Baron's Red Sea footage](https://commons.wikimedia.org/wiki/File:Octopus.ogv) guided the grouping of the trailing arms. The [3D pearl octopus study](https://doi.org/10.1038/s41586-025-09379-z) helped locate the bend beside a grip. These species and settings differ. We did not copy stroke timings across species.
