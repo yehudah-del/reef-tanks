@@ -10,7 +10,7 @@ export async function buildSchool({ THREE, underwater, Q, phone, frame, sandY, b
   const js = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(u))));
   const [J, H, map] = await Promise.all([js('models/school.json'), js(window.REEF2 || /[?&]v2=1/.test(location.search) ? 'models/reef_h2.json' : 'models/reef_h.json'), new THREE.TextureLoader().loadAsync('models/school.jpg')]);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const TOPL = (window.REEF2 || /[?&]v2=1/.test(location.search)) && Q.get('schooltop') !== '0' && Q.get('drama') !== '0', { U } = await import('./water.js');
+  const TOPL = (window.REEF2 || /[?&]v2=1/.test(location.search)) && Q.get('schooltop') !== '0' && Q.get('drama') !== '0', { U, TOPB } = await import('./water.js');
   const L = 0.135, geo = new THREE.InstancedBufferGeometry(); { const f = J.f.slice(); for (let i = 0; i < f.length; i += 3) { const k = f[i + 1]; f[i + 1] = f[i + 2]; f[i + 2] = k; } geo.setIndex(f); }   /* v251: the shader mirrors the fish (nose toward +heading), which turned every triangle round, so the light came from BELOW: black backs, white bellies */ for (const [k, a, w] of [['position', J.v, 3], ['normal', J.n, 3], ['uv', J.uv, 2], ['aPart', J.part, 1]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, w));
   geo.instanceCount = n; const A = new Float32Array(n * 4), D = new Float32Array(n * 4), S = new Float32Array(n * 4), mk = (a) => { const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); return b; };
   const iA = mk(A), iD = mk(D), iS = mk(S); geo.setAttribute('iA', iA); geo.setAttribute('iD', iD); geo.setAttribute('iS', iS); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
@@ -33,7 +33,7 @@ void main() {
   if (TOPL) { const oc = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { oc(sh, r); sh.uniforms.uDrama = U.uDrama; const a = 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;'; if (!sh.fragmentShader.includes(a)) console.warn('school top light: shader changed');
     sh.fragmentShader = sh.fragmentShader.replace('varying float vUp;', 'varying float vUp; uniform vec4 uDrama;').replace(a, a + `
     { vec3 nw_ = inverseTransformDirection(normalize(normal), viewMatrix); float up_ = nw_.y, hy_ = clamp((vUp + 0.147) / 0.316, 0.0, 1.0), tk_ = clamp(0.75 * smoothstep(0.12, 0.88, hy_) + 0.25 * smoothstep(-0.85, 0.75, up_), 0.0, 1.0), nd_ = abs(dot(normalize(vViewPosition), normalize(normal)));
-      outgoingLight *= mix(mix(0.3, uDrama.x, smoothstep(0.04, 0.25, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)))), uDrama.y, tk_ * tk_ * (3.0 - 2.0 * tk_)); outgoingLight += diffuseColor.rgb * uDrama.z * pow(1.0 - nd_, 2.0) * smoothstep(0.15, 0.85, up_); }`); }; }
+      outgoingLight *= mix(mix(max(0.3, uDrama.x), uDrama.x, smoothstep(0.04, 0.25, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)))), uDrama.y, tk_ * tk_ * (3.0 - 2.0 * tk_)); outgoingLight += diffuseColor.rgb * uDrama.z * pow(1.0 - nd_, 2.0) * (smoothstep(0.15, 0.85, up_) + ${TOPB} * smoothstep(0.1, 0.9, -up_) * vec3(1.0, 0.95, 0.82)); }`); }; }
   mat.customProgramCacheKey = () => (TOPL ? 'school3t' : 'school2'); const mesh = new THREE.Mesh(geo, mat); mesh.name = 'school'; mesh.castShadow = false; mesh.receiveShadow = false; mesh.frustumCulled = true;
   // the reef in its own frame: x right, z toward the opening view
   const sa = Math.sin(frame.a), ca = Math.cos(frame.a), y0 = sandY(frame.x, frame.z), G = H.n, HF = H.half;

@@ -43,7 +43,8 @@ If one of these words fits, it is not finished: cartoon, painted, low res, slab,
 - Never rest on a view without fish. No fish, coral or corner hogs the time. Judge this on the first four minutes, on the phone.
 - Every new moving animal is treated like a fish by the camera: the same chance, tap to follow, no turn of its own.
 - Close-ups keep some water around the subject and never crop into a bare branch.
-- Explore is free swimming, like a game. Never add limits to where the viewer can go.
+- Explore is free swimming, like a game. Rock is solid (owner 2026-12-31), with a very small camera that fits almost anywhere and never gets stuck. Add no other limits.
+- Fish: light from above, gently. Never dark underbellies (owner 2026-12-31).
 - On the phone held sideways: not a wide lens, not much sand.
 
 ## Light

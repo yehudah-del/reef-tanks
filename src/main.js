@@ -11,7 +11,7 @@ import { noise2, contactShade, AUTHORED, BOOT, bommiePlacement, cavePt, fishFloo
 import { FishSystem, FISH_SCALE } from './fish.js';
 import { blackBox, freePictures, tight } from './phone.js';
 import { loadAnswers } from './answers.js';
-import { UNSEEN, installUnseen } from './rockfield.js';
+import { UNSEEN, installUnseen } from './rockfield.js'; import { buildSolids, lensNear } from './solid.js';
 import { astcSetup } from './astc.js';
 import { ExploreCam } from './explorecam.js';
 
@@ -203,7 +203,7 @@ const CAM_R = MASS ? +(Q.get('camr') || ROOM_SAND - 0.5) : 99;   // 2026-11-19 s
 const MZ = TANK && MASS ? [MASS_R * 0.5, ROOM_IN - 0.5] : [0.25, 12];   // orbit radius limits (room: from close to the coral to the edge of the room)
 function setMode(m, keep) { cam.slid = false;
   if (doc && cam.mode !== m && (cam.mode === 'doc' || cam.mode === 'follow') && m !== 'follow' && m !== 'doc') doc.end();
-  if (m === 'doc' && doc) { if (cam.target) { cam.target.followed = false; cam.target = null; } cam.tour = false; cam.mode = 'doc'; doc.begin('doc'); cam.zoom = 1;
+  if (m === 'doc' && doc) { lensNear(camera, false); if (cam.target) { cam.target.followed = false; cam.target = null; } cam.tour = false; cam.mode = 'doc'; doc.begin('doc'); cam.zoom = 1;
     document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === 'doc')); document.getElementById('hint').textContent = HINTS.doc; document.getElementById('card').style.display = 'none'; viewBtn(false); spdShow(true); return; }
   spdShow(false);
   if (m === 'tank') idle = Math.max(idle, 2.5);   // tapping Circle starts the drift at once
@@ -213,6 +213,7 @@ function setMode(m, keep) { cam.slid = false;
   if (m === 'drift' && TANK) m = 'tank';
   if (m === 'drift') { cam.way = null; cam.lookYaw = cam.lookPitch = 0; }
   if (m === 'free' && cam.mode !== 'free') flyInit();
+  lensNear(camera, m === 'free');
   cam.mode = m;
   const shown = cam.tour ? 'tour' : m;
   document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === shown));
@@ -329,17 +330,21 @@ if (!MASS) { const b = document.createElement('button'), bar = document.getEleme
 //    Q/C/PageDown down, Shift x3. Speed eases in (~0.2 s) and glides out (~0.6 s) like water; nothing else moves the camera.
 //  - OBSERVE: right/middle/Shift-drag (two fingers on a phone) circles the spot under the pointer; wheel = swim forward/back (while
 //    circling: closer/farther); pinch = closer/farther; double-click / double-tap = glide up to that spot facing it.
-//  - The only limits: 5 cm over the sand, under the surface, 10 m from the centre. Rock, corals and the cave are swum through.
+//  - The only limits: 5 cm over the sand, under the surface, 10 m from the centre, and ROCK (since 2026-12-31, a 4 cm ball sliding along it, src/solid.js). Corals are swum through.
 const ORB_FAR = 3.2;   // m: the farthest spot two fingers (or a right-drag) circle
 const fly = { yaw: 0, pitch: 0, ty: 0, tp: 0, vel: new THREE.Vector3(), push: 0, orb: null, go: null }, FLY_R = MASS ? 10 : 60, FLY_P = 1.55, ray = new THREE.Raycaster(), RIGHT = new THREE.Vector3(), WANT = new THREE.Vector3();
 function hitAt(cx, cy) {   // the rock or the sand under a screen point (null = open water)
   ray.setFromCamera({ x: (cx / innerWidth) * 2 - 1, y: -(cy / innerHeight) * 2 + 1 }, camera); let best = null;
-  if (world.bommie) { const h = ray.intersectObject(world.bommie, false)[0]; if (h) best = h.point.clone(); }
+  if (SOLID && SOLID.ray) { const d = SOLID.ray(ray.ray.origin, ray.ray.direction, 14); if (d < 14) best = ray.ray.at(d, new THREE.Vector3()); }   // any rock, not only the main one
+  else if (world.bommie) { const h = ray.intersectObject(world.bommie, false)[0]; if (h) best = h.point.clone(); }
   const o = ray.ray.origin, d = ray.ray.direction, far = best ? o.distanceTo(best) : 30;
   for (let t = 0.2; t < far; t += 0.08) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (y < sandY(x, z)) { best = new THREE.Vector3(x, sandY(x, z), z); break; } }
   return best;
 }
-function flyInit() { const r = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = fly.ty = r.y; fly.pitch = fly.tp = Math.max(-FLY_P, Math.min(FLY_P, r.x)); fly.vel.set(0, 0, 0); fly.push = 0; fly.orb = fly.go = null; }
+// SOLID ROCKS (owner 2026-12-31): the rocks stop the hand-steered camera, corals do not (src/solid.js). fly.ghost = off for now: a test tool put the camera somewhere, or it began inside a rock (it may swim out first)
+let SOLID = null; const FROM = new THREE.Vector3(), flyFloor = (x, z) => sandY(x, z) + 0.05;
+async function solidRocks() { if (SOLID || !MASS || Q.get('solid') === '0') return; SOLID = {}; for (let i = 0; i < 100 && !(window.LODC || Q.get('phlod') === '0'); i++) await new Promise((r) => setTimeout(r, 100)); if (window.LODC && LODC.vdone) await LODC.vdone; /* the corner order is final */ const L = []; scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && /^(bommie|tower|terrace|chunkA|chunkB|shelf)$/.test(o.name)) L.push(o); }); const K = await buildSolids(L); fly.ghost = fly.ghost || K.inside(camera.position); SOLID = window.SOLID = K; }
+function flyInit() { fly.ghost = false; if (SOLID && SOLID.move) fly.ghost = SOLID.inside(camera.position); else solidRocks().catch((e) => console.warn('solid rocks', e)); const r = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); fly.yaw = fly.ty = r.y; fly.pitch = fly.tp = Math.max(-FLY_P, Math.min(FLY_P, r.x)); fly.vel.set(0, 0, 0); fly.push = 0; fly.orb = fly.go = null; }
 function flyLook(dx, dy, k) { fly.ty -= dx * k; fly.tp = Math.max(-FLY_P, Math.min(FLY_P, fly.tp - dy * k)); fly.go = null; }   // also circles when fly.orb is set (position follows the view)
 function flyOrbit(cx, cy) {   // circle the spot under the pointer from where the camera is, keeping its own view (no snap to face the spot)
   camera.getWorldDirection(dir); let h = hitAt(cx, cy) || camera.position.clone().addScaledVector(dir, 3); tmp.subVectors(h, camera.position); if (tmp.length() > ORB_FAR) h = camera.position.clone().addScaledVector(tmp.normalize(), ORB_FAR); tmp.subVectors(camera.position, h); const d = Math.max(0.3, tmp.length());
@@ -517,7 +522,7 @@ function updateCamera(dt, t) {
     const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     const s = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     const u = (keys.has('e') || keys.has(' ') || keys.has('pageup') ? 1 : 0) - (keys.has('q') || keys.has('c') || keys.has('pagedown') ? 1 : 0);
-    const fw = f - joy.y, sw = s + joy.x;
+    const fw = f - joy.y, sw = s + joy.x; FROM.copy(p);
     if (fw || sw || u) { fly.orb = null; fly.go = null; }
     const e = 1 - Math.exp(-dt * 14);   // the head follows the drag in ~0.07 s (smooth, never laggy)
     fly.yaw += wrap(fly.ty - fly.yaw) * e; fly.pitch += (fly.tp - fly.pitch) * e;
@@ -531,6 +536,7 @@ function updateCamera(dt, t) {
     const sd = sandY(p.x, p.z) + 0.05; if (p.y < sd) { p.y = sd; if (fly.vel.y < 0) fly.vel.y = 0; }
     const top = U.uSurf.value - 0.3; if (p.y > top) { p.y = top; if (fly.vel.y > 0) fly.vel.y = 0; }
     { const dx = p.x - ROOM_C[0], dz = p.z - ROOM_C[1], l = Math.hypot(dx, dz); if (l > FLY_R) { if (fly.orb) fly.ty = fly.yaw; p.x = ROOM_C[0] + dx / l * FLY_R; p.z = ROOM_C[1] + dz / l * FLY_R; } }
+    if (SOLID && SOLID.move) { if (!fly.ghost) SOLID.move(FROM, p, flyFloor); else if (fly.ghost !== 'tool' && !SOLID.inside(p) && SOLID.dist(p, 0.05) > 0.04) fly.ghost = false; }
     camera.rotation.set(fly.pitch, fly.yaw, 0, 'YXZ');
     cam.yaw = cam.viewYaw = fly.yaw; cam.pitch = fly.pitch;
   } else if (cam.mode === 'tank') {      // circle the tank's reef; turns slowly by itself when left alone
@@ -1673,7 +1679,7 @@ else (async () => {
   if (MASS) { try { const { checkDarkField } = await import('./world.js'); const dc = checkDarkField(renderer); if (dc && !dc.ok) console.warn('shade field read wrong on this GPU, off', JSON.stringify(dc)); } catch (e) { console.warn('dark check', e); } }   // FIELD SELF-TEST (world.js)
   try { sessionStorage.removeItem('reefGlLost'); } catch (e) {}   // a full load clears the one-reload guard (src/phone.js guardContext)
   if (HOST && HOST.host.disc) fish.nestVox = { cell: 0.03, set: world.voxNear(HOST.host.x, HOST.host.z, 1.0, 0.03) };   // where the clownfish may swim: the corals' real surfaces
-  if (MASS && Q.get('phlod') !== '0') import('./phlod.js').then((m) => m.installLod({ THREE, scene, renderer, camera, px: +Q.get('lodpx') || (PHONE ? 1.5 : 1), E: +Q.get('lode') || 0.02, scaleOf: (n) => world.scaleOf(n), fix: PHONE && Q.get('phfix') !== '0' })).then(async (L) => { LODC = window.LODC = L; const { PCF } = await import('./phone.js'); if (PCF('depth')) L.depth = (await import('./depthfirst.js')).depthFirst({ THREE, scene, L, kinds: Q.get('depthof'), bend: Q.get('bendof') === '0' ? null : new RegExp(Q.get('bendof') || '^(xenia|hosttent|bta|leatherpolyps)$') }); if (PCF('vcache')) L.vdone = (await import('./vcache.js')).orderCorners({ THREE, scene, L, keep: Q.has('pctest') }); if ((PHONE || PCF('unseen')) && Q.get('unseen') !== '0') { if (MANUAL) renderer.render(scene, camera); else await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); installUnseen({ THREE, scene, camera, lod: L }).then(async () => { if (PCF('depth')) (await import('./depthfirst.js')).depthFirst({ THREE, scene, L, kinds: '^part:(bommie|tower|terrace)$' }); }); }   /* v266: on computers too; the rock's pieces get their own depth-first copies (the whole rock's is hidden with it) */   /* one frame with the lighter shapes first; never a draw outside the frame loop */ }).catch((e) => console.warn('lighter shapes', e));   // after the loading screen: never adds to the wait
+  if (MASS && Q.get('phlod') !== '0') import('./phlod.js').then((m) => m.installLod({ THREE, scene, renderer, camera, px: +Q.get('lodpx') || (PHONE ? 1.5 : 1), E: +Q.get('lode') || 0.02, scaleOf: (n) => world.scaleOf(n), fix: PHONE && Q.get('phfix') !== '0' })).then(async (L) => { let vd; L.vdone = new Promise((r) => { vd = r; }); LODC = window.LODC = L; /* settled = the corner order is final: whoever keeps corner numbers waits for it (src/solid.js) */ const { PCF } = await import('./phone.js'); if (PCF('depth')) L.depth = (await import('./depthfirst.js')).depthFirst({ THREE, scene, L, kinds: Q.get('depthof'), bend: Q.get('bendof') === '0' ? null : new RegExp(Q.get('bendof') || '^(xenia|hosttent|bta|leatherpolyps)$') }); if (PCF('vcache')) (await import('./vcache.js')).orderCorners({ THREE, scene, L, keep: Q.has('pctest') }).then(vd, vd); else vd(); if ((PHONE || PCF('unseen')) && Q.get('unseen') !== '0') { if (MANUAL) renderer.render(scene, camera); else await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); installUnseen({ THREE, scene, camera, lod: L }).then(async () => { if (PCF('depth')) (await import('./depthfirst.js')).depthFirst({ THREE, scene, L, kinds: '^part:(bommie|tower|terrace)$' }); }); }   /* v266: on computers too; the rock's pieces get their own depth-first copies (the whole rock's is hidden with it) */   /* one frame with the lighter shapes first; never a draw outside the frame loop */ }).catch((e) => console.warn('lighter shapes', e));   // after the loading screen: never adds to the wait
   if (MASS) import('./world.js').then((m) => { m.SANDNET.on = true; });
   if (window.LATE_COUNTS && Q.get('late') !== '0' && !Q.get('fish')) (async () => { for (let i = 0; i < 400 && !(LODC && (!ASTC || !ASTC.S.on || ASTC.S.err || SKINS || !PHONE || Q.get('fullskin') === '0')); i++) await new Promise((r) => setTimeout(r, 100)); LATE = (await import('./latefish.js')).lateFish({ fish, scene, renderer, camera, counts: window.LATE_COUNTS, lod: () => LODC, skins: () => SKINS, packer: PACKER, queue: () => ASTC && ASTC.S.queue.length }); })().catch((e) => console.warn('late fish', e));   // the new twenty, once the tank runs
   // the hawksbill, the eagle ray, and the cuttlefish (src/bigs.js), last of all; ?bigs=0 = without them, ?bignow = seen at once
@@ -1690,5 +1696,5 @@ else (async () => {
   BB.note('running'); ready = true; last = performance.now(); loadEl.style.opacity = 0; setTimeout(() => loadEl.remove(), 1100); dispatchEvent(new Event('reef-ready'));   // awake.js: the 'tap once' note waits for this (60 fps in a frame, 2026-12-01)
 })();
 requestAnimationFrame(frame);
-window.UNSEEN = UNSEEN; window.reef = { get _doc() { return doc; }, orb: fly, fly, orbitAt: (c, a, d, el) => { cam.mode !== 'free' && setMode('free'); fly.orb = { pt: new THREE.Vector3(...c), d, az: a, el, y0: a, p0: -el }; fly.yaw = fly.ty = a; fly.pitch = fly.tp = -el; fly.go = null; fly.vel.set(0, 0, 0); fly.push = 0; }, tileAt, dyn: DYN, THREE, overlap: OVERLAP, camera, cam, fish, world, renderer, scene, setMode, setQuality, sun, tick: step, isReady: () => ready,
+window.UNSEEN = UNSEEN; window.reef = { get _doc() { return doc; }, orb: fly, fly, orbitAt: (c, a, d, el) => { cam.mode !== 'free' && setMode('free'); fly.ghost = 'tool'; fly.orb = { pt: new THREE.Vector3(...c), d, az: a, el, y0: a, p0: -el }; fly.yaw = fly.ty = a; fly.pitch = fly.tp = -el; fly.go = null; fly.vel.set(0, 0, 0); fly.push = 0; }, tileAt, dyn: DYN, THREE, overlap: OVERLAP, camera, cam, fish, world, renderer, scene, setMode, setQuality, sun, tick: step, isReady: () => ready,
   follow(id) { const f = fish.all.find((q) => q.sp.id === id && q.home) || fish.all.find((q) => q.sp.id === id); if (!f) return false; if (cam.target) cam.target.followed = false; cam.target = f; startFollow(); setMode('follow', true); return true; } };

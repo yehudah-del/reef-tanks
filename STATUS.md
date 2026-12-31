@@ -22,6 +22,7 @@ None ordered yet: ask the owner what comes first. When jobs are agreed, list the
 - Soft corals in the Wreck look leafy from closer than about 1 m.
 
 ## Log (last five changes)
+- 2026-12-31: Explore: rock (Room 2) and ship + its coral (Wreck) are solid; the camera is a 4 cm ball sliding along the drawn triangles (src/solid.js), it backs out by itself when wedged; corals in Room 2 are still swum through. Fish light softened: bellies 0.12 -> 0.6, back 1.25 -> 1.1, rim 0.95 -> 0.6, plus a little light from the sand under the belly (uDrama, TOPB in src/water.js; src/school.js).
 - 2026-12-31: twelve more fish in both tanks, Assets and their own page tank12.html (data in src/twelve.js); Picasso triggerfish eyes and skin cleaned; tiger cowrie and auger repainted; fish shapes take less memory (src/slim.js). src/fishpack.js is only for the claude.ai pages and stays off here. Turtle and octopus untouched. Awaiting the owner's verdict.
 - 2026-12-31: turtle: the neck cracked open on the downstroke. In GL.turtle (src/bigs.js) neck, shoulder skin and arms now share one bend weight taken from the resting position; never give them separate ones. The blade starts on a smooth curve behind the elbow. Awaiting the owner's verdict.
 - 2026-12-31: turtle, both tanks and Assets: the front arms grow out of the neck in one skin that stretches and folds with the stroke (shape and skin in models/big/turtle.*, motion in GL.turtle in src/bigs.js: the vFo lines). Made outside this repo; octopus work untouched. Awaiting the owner's verdict.
