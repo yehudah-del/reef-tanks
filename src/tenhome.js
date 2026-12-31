@@ -16,7 +16,7 @@ export const LIFE10 = {
   moonwrasse: { hold: 0.03, holdS: [0.3, 0.8] }, xmaswrasse: { hold: 0.03, holdS: [0.3, 0.8] },   // never still
   clowntang: { hold: 0.04, holdS: [0.4, 1], terr: { foes: SURGEONS, near: 0.9, home: 2.2, cool: [25, 60], t: [1.1, 2.4] } },   // the bully of the surf
   achilles: { hold: 0.05, holdS: [0.4, 1.2], terr: { foes: SURGEONS, near: 0.7, home: 1.6, cool: [40, 90], t: [1, 2] } },
-  sweetlips: { site: { kinds: ['tablec'], up: [0.5, 0.95], r: 0.9, dart: [40, 120], chase: [1e8, 1e9] } },   // by day they hang over a table coral in a loose group
+  sweetlips: { site: { kinds: ['tablec', 'elk', 'lbrain', 'staghorn'], up: [0.5, 0.95], r: 0.9, dart: [40, 120], chase: [1e8, 1e9] } },   // by day they hang over a table coral in a loose group
   banggai: { site: { at: 'bta', kinds: [], up: [0.9, 2.6], r: 2.2, dart: [6, 20], chase: [60, 160] } },      // over the anemone they shelter in
 };
 Object.assign(LIFE10, LIFE12);   // the twelve of 2026-12-30 (motion/new12.md)

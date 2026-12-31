@@ -12,7 +12,7 @@ import { PHONE } from './phone.js';
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const loop = (P) => new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p)), true, 'centripetal');
 const WHO = [
-  { size: 1.75, v: 0.37, at: 0.02, way: loop([[-11, 3.2, 7.2], [-4, 2.7, 6.9], [3.5, 2.7, 7.0], [10, 3.6, 7.6], [14.5, 5.0, 10], [9, 6.2, 13], [0, 6.6, 13.6], [-9, 6.0, 13], [-15, 4.4, 10]]) },
+  { size: 1.75, v: 0.37, at: 0.02, way: loop([[-11, 3.2, 7.2], [-4, 2.7, 6.9], [3.5, 2.7, 7.0], [10, 3.6, 7.6], [13.0, 4.6, 9.4], [8, 5.2, 10.8], [0, 5.4, 11.2], [-8, 5.0, 10.8], [-13.5, 4.0, 9.4]]) },
   { size: 1.5, v: 0.40, at: 0.80, way: loop([[-14, 6.4, 7], [-5, 7.6, 7.4], [4, 7.0, 7.0], [13, 6.2, 7.4], [18.5, 5.4, 2], [16.5, 4.6, -6], [6, 5.0, -9], [-6, 6.0, -9], [-17, 6.2, -7], [-20, 6.0, 1]]) }];
 // one beat of the spine worked out once: side offset and slope at 33 places from nose (0) to tail tip (32), as a cosine part and a sine part
 const NS = 32, SP = (() => { const M = 320, du = 1 / M, mass = (u) => (0.004 + Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.pow(u / 0.92, 0.72)))), 2)) + (u > 0.84 ? 0.10 : 0), bend = (u) => (0.10 + 0.90 * S(0.30, 0.80, u) ** 1.4) * S(0.10, 0.30, u) * (1 - S(0.85, 0.91, u)), R = [];

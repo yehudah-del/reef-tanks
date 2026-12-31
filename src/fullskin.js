@@ -3,7 +3,8 @@
 // ONLY THE FISH YOU SEE LARGE (2026-12-29, owner's iPhone: 'reloads after about 30 seconds ... 15-20 always'): all 41 skins were swapped one after another, minutes of work on a phone and +200 MB. Now only a fish
 // long enough on screen to show the difference gets its full skin; five are kept, the one unseen longest goes back to its small picture (which never left the chip).
 import * as THREE from 'three';
-const KEEP = 5, NEED = +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fullneed')) || 520;   // a half skin holds ~640-870 points along the body: it is asked for a little before that
+import { PHONE } from './phone.js';
+const KEEP = PHONE ? 5 : 8 /* computers since 2026-12-31: HALFSKIN in src/fish.js */, NEED = +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('fullneed')) || 520;   // a half skin holds ~640-870 points along the body: it is asked for a little before that
 export function fullSkins({ fish, renderer, ASTC, camera, first, BB }) {
   const S = window.FULLSKIN = { done: [], err: null, left: 0, gone: 0 }; if (!ASTC || !ASTC.S.on || !ASTC.grow || (BB && BB.safe)) return { tick() {}, add() {} };
   const O = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, bad = new Set(), V = new THREE.Vector3(); let job = null, busy = false, rest = 60, n = 0, last = null; const kept = new Map();   // id -> { x, t }

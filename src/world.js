@@ -2166,6 +2166,9 @@ export class World {
       pos.set([x, y, z], k * 3); nrm.set([-dx / l, 0.3 / l, -dz / l], k * 3); uv.set([x / 2, z / 2], k * 2);   // the scan's true size: 2 m
       col.set(sandTint(x, z), k * 3);   // soft light/dark and warm/cool drifts, so the tile never reads as a repeat
     }
+    // NO SLITS (2026-12-31, owner: 'some seams appeared near the edges of the sand'): a fine tile (80 steps) beside a coarse one (40) had points between the coarse one's points, higher or lower than its straight edge: thin blue slits.
+    // Every second point along the border of a fine tile now lies on the straight line between its neighbours, so all borders are the same line
+    if (SEG === 80) for (let q = 1; q < SEG; q += 2) for (const [k, d] of [[q, 1], [SEG * n + q, 1], [q * n, n], [q * n + SEG, n]]) { pos[k * 3 + 1] = (pos[(k - d) * 3 + 1] + pos[(k + d) * 3 + 1]) / 2; for (let c = 0; c < 3; c++) nrm[k * 3 + c] = (nrm[(k - d) * 3 + c] + nrm[(k + d) * 3 + c]) / 2; }
     for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, this.sandMat); m.receiveShadow = true; if (FAR) m.renderOrder = 3;   /* after the reef: sand hidden behind rock and coral is not painted. main.js sets this once at the start; tiles built later missed it (2026-12-29) */ this.scene.add(m); return m;

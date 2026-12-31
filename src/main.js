@@ -8,7 +8,7 @@ import { REEF, V2, RF } from './reefdesign.js';
 import { FAR, buildFarReef } from './farreef.js';
 import { initSound } from './sound.js';
 import { noise2, contactShade, AUTHORED, BOOT, bommiePlacement, cavePt, fishFloor, netSolid, sandNet, World, floorY, sandY, bommieTop, clustersNear, rocksAt, APPROVED, APPROVED_FISH, ONLY_OK, tileAt, CS, OVERLAP, MASS, MASS_R, ROOM_IN, ROOM_SAND, ROOM_C, footAt, footMean, broadsideYaw, BASE, baseRock, footAll } from './world.js';
-import { FishSystem, FISH_SCALE } from './fish.js';
+import { FishSystem, FISH_SCALE, HALFSKIN } from './fish.js';
 import { blackBox, freePictures, tight } from './phone.js';
 import { loadAnswers } from './answers.js';
 import { UNSEEN, installUnseen } from './rockfield.js'; import { buildSolids, lensNear } from './solid.js';
@@ -22,7 +22,7 @@ const Q = new URLSearchParams(window.FISH_QUERY || location.search), CORAL = Q.g
 const TANK = !SOLO && (window.TANK || Q.has('tank'));
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.get('aa') !== '0', powerPreference: 'high-performance', alpha: !!SOLO, preserveDrawingBuffer: !!SOLO || !!Q.get('manual') });
 import('./phone.js').then((m) => m.guardContext(canvas));   // phones: one reload if the GL context is lost (src/phone.js)
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;  if (!new URLSearchParams(location.search).has('dbg')) renderer.debug.checkShaderErrors = false;   // reading every shader's error log held the card up for 15-60 ms each (2026-12-31); ?dbg=1 = on
 // CORAL GRADE (owner 2026-11-12: "make all the colors much more vivid ... dark crevices should be darker, pink should be
 // pinker, red should be deeper", then "not for the fish. for the corrals, pink shuold still be pinker, darke should be
 // darker, green should be brighter and greener"; TASTE 36). coralGrade() in src/water.js, on coral materials only (scan
@@ -62,7 +62,7 @@ if (STATIC_SUN) { const h = ROOM_IN + 2; Object.assign(sun.shadow.camera, { left
 if (STATIC_SUN && (window.REEF2 || Q.get('v2') === '1') && Q.get('shade2') !== '0') { sun.shadow.radius = +(Q.get('sunr') || 30); sun.shadow.blurSamples = 25; }   // 2026-12-27: the arch laid a hard-edged black band on the sand; water scatters the sun, so the edge is ~30 cm wide. Drawn at the start only: no cost a frame
 sun.shadow.bias = STATIC_SUN ? -0.0002 : -0.0005; sun.shadow.normalBias = 0.05; if (!(STATIC_SUN && sun.shadow.blurSamples === 25)) sun.shadow.radius = STATIC_SUN ? 14 : 3; sun.shadow.intensity = 0.6;   // BEAUTY.md round 2 B: aquarium light, soft shadows (full-black shadow made a navy hole under the bommie); darks stay in crevices (reef darkness field)
 const LQ = (k, d) => +(Q.get(k) ?? d); const LIGHT2 = STATIC_SUN && (window.REEF2 || Q.get('v2') === '1');   // 2026-12-27, owner on the computer: 'shadows and light are off ... should be much more accurate and not washed out': one slanting sun with true shadows, less even sky light. ?light=0 = before
-if (Q.has('light') ? Q.get('light') !== '0' : LIGHT2) { sun.shadow.intensity = LQ('shi', LIGHT2 ? 0.86 : 0.88); sun.shadow.radius = STATIC_SUN ? LQ('sunr', LIGHT2 ? 16 : 8) : 3; hemi.intensity = LQ('hemi', LIGHT2 ? 0.68 : 0.8); sun.intensity = LQ('sun', LIGHT2 ? 5 : 4.4); if (STATIC_SUN) sun.position.set(ROOM_C[0] + 19, 38, ROOM_C[1] + 12); }
+if (Q.has('light') ? Q.get('light') !== '0' : LIGHT2) { sun.shadow.intensity = LQ('shi', LIGHT2 ? 0.68 : 0.88); sun.shadow.radius = STATIC_SUN ? LQ('sunr', LIGHT2 ? 16 : 8) : 3; hemi.intensity = LQ('hemi', LIGHT2 ? 1.25 : 0.8); sun.intensity = LQ('sun', LIGHT2 ? 4.7 : 4.4); if (STATIC_SUN) sun.position.set(ROOM_C[0] + 19, 38, ROOM_C[1] + 12); }
 scene.add(sun, sun.target);
 
 bakeCaustics(renderer);
@@ -630,12 +630,12 @@ function step(dt) {
   const sx = Math.round(camera.position.x / 0.3125) * 0.3125, sz = Math.round(camera.position.z / 0.3125) * 0.3125;
   if (!MASS) { sun.target.position.set(sx + dir.x * 8, 0, sz + dir.z * 8); sun.position.set(sun.target.position.x + 6, 42, sun.target.position.z + 4); }
   if (STATIC_SUN && (sunBaked === 0 || (sunBaked === 1 && time > 4))) { renderer.shadowMap.needsUpdate = true; sunBaked++; }   // the static shadow: drawn once now, once more at 4 s, then never
-  else if (sunBaked === 2 && world.shadowOnly && !renderer.shadowMap.needsUpdate) { sunBaked = 3; world.shadowOnly.visible = false; }   // the sun's shadow is finished: its unseen stand-ins are no longer sent to the chip every frame (2026-12-23)
+  else if (sunBaked === 2 && world.shadowOnly && !renderer.shadowMap.needsUpdate) { sunBaked = 3; world.shadowOnly.visible = false; if (sun.shadow.mapPass) sun.shadow.mapPass.dispose(); /* the blur's helper picture, 32 MB, never needed again (three.js makes it anew if it is) */ }   // the sun's shadow is finished: its unseen stand-ins are no longer sent to the chip every frame (2026-12-23)
   if (ZOA) ZOA.assign(camera);   // zoanthid tiers by patch distance (re-sorted only after 10 cm of camera travel)
   if (UNSEEN.step) UNSEEN.step(); skipEmpty(); if (SOFTBG) { SOFTBG.ease(cam.mode === 'doc' && doc && doc.focusAt ? doc.focusAt : 0, dt); SOFTBG.render(); } else renderer.render(scene, camera);
   if (ASTC && ASTC.S.on) { ASTC.tick(1); const A = ASTC.S; if (!A.told && A.done > 60 && !A.queue.length) { A.told = true; BB.note('pictures ' + A.done + (A.err ? ' ' + A.err : ''));
     if (!A.err && SHARP && !window.LATE_COUNTS && SHARP.free()) { DYN.pr = SHARP.pr; BB.note('sharpness ' + DYN.pr); resize(); renderer.render(scene, camera); }
-    if (PHONE && !A.err && Q.get('fullskin') !== '0') import('./fullskin.js').then((m) => { SKINS = m.fullSkins({ fish, renderer, ASTC, camera, first: () => (cam.mode === 'follow' ? cam.target : cam.mode === 'doc' && doc && doc.f) || null, BB }); });
+    if ((PHONE || HALFSKIN) && !A.err && Q.get('fullskin') !== '0') import('./fullskin.js').then((m) => { SKINS = m.fullSkins({ fish, renderer, ASTC, camera, first: () => (cam.mode === 'follow' ? cam.target : cam.mode === 'doc' && doc && doc.f) || null, BB }); });
     if (!A.err && DYN && !SHARP && !Q.get('pr')) { DYN.cap = Math.min(devicePixelRatio || 1, 2); if (DYN.pr >= 1.5) DYN.done = false; } } }   // ~250 MB freed: the sharpness may climb again, only while 60 holds
   if (SKINS) SKINS.tick(); if (LATE) LATE.tick();
   if (SHARP && window.LATE_COUNTS && (SHARP.busy = Q.get('late') !== '0' && !(window.LATE && window.LATE.ready) && realT < 150) === false && ASTC && ASTC.S.on && !ASTC.S.err && !ASTC.S.queue.length && SHARP.free()) { DYN.pr = SHARP.pr; resize(); renderer.render(scene, camera); }   // nothing is judged or enlarged while the new fish still come in (2026-12-29)

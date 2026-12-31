@@ -6,7 +6,7 @@ import { SPECIES } from './species.js';
 import { TEN } from './tenspecies.js';
 import { LIFE } from './lives.js';
 import { LIFE10, OWN10, PLACE } from './tenhome.js';
-import { photoTextures } from './fish.js';
+import { photoTextures, HALFSKIN } from './fish.js';
 import { PHONE } from './phone.js';
 import { astcSetup } from './astc.js';
 export function lateFish({ fish, scene, renderer, camera, counts, lod, skins, queue, join, packer }) {   // join = the page places its own fish (src/wreckfish.js)
@@ -22,7 +22,7 @@ export function lateFish({ fish, scene, renderer, camera, counts, lod, skins, qu
   if (PHONE) for (const g of fish.groups) for (const m of [g.im, g.imL]) if (m) letGo(m.geometry);
   const N = (id, k) => [`models/${id}${k}.webp`, `models/${id}${k}.png`];
   const looks = async (sp) => { if (!pack) { const t = await photoTextures(sp, renderer); for (const m of [t.map, t.bumpMap, t.topMap]) if (m) { await frame(); renderer.initTexture(m); } return t; }
-    const t = { map: blank(true), alphaMap: null, bumpMap: blank(false), topMap: sp.photoData.back ? blank(true) : null }; await strips(t.map, await pic(N(sp.id, '')), true); await strips(t.bumpMap, await pic(N(sp.id, '_bump'), 1024), false); if (t.topMap) await strips(t.topMap, await pic(N(sp.id, '_top')), true); return t; };
+    const t = { map: blank(true), alphaMap: null, bumpMap: blank(false), topMap: sp.photoData.back ? blank(true) : null }; await strips(t.map, await pic(N(sp.id, ''), HALFSKIN ? 1024 : 0), true); await strips(t.bumpMap, await pic(N(sp.id, '_bump'), 1024), false); if (t.topMap) await strips(t.topMap, await pic(N(sp.id, '_top')), true); return t; };
   const V = new THREE.Vector3(), seen = (p) => { V.copy(p).project(camera); return V.z < 1 && Math.abs(V.x) < 1.15 && Math.abs(V.y) < 1.15 && camera.position.distanceTo(p) < 9; }, dir = new THREE.Vector3();
   const one = async (sp) => {
     S.at = sp.id + ' pictures'; sp.photoData = await (await fetch(`models/${sp.id}.json`)).json(); const tx = await looks(sp); S.at = sp.id + ' body'; const it = fish.groupSteps(sp, counts[sp.id] || sp.beh.count, tx); let r;
@@ -35,6 +35,6 @@ export function lateFish({ fish, scene, renderer, camera, counts, lod, skins, qu
         if (PHONE && skins()) { for (let i = 0; i < 600 && queue(); i++) await frame(); await frame(); skins().add(g); } };
   (async () => { for (let i = 0; i < 30; i++) await frame(); for (const sp of [...TEN].sort((x, y) => (x.id === 'banggai') - (y.id === 'banggai'))) { /* the cardinals last: they wait up to 15 s for their spot to be out of the picture, and held up everyone behind them */ if (!(sp.id in counts)) continue; try { await one(sp); if (PHONE) { const t = performance.now(); while (performance.now() - t < 500) await frame(); } } catch (e) { S.err.push(sp.id + ' ' + (e.message || e)); } }
     // the older fish: the same pictures, a quarter of the memory
-    if (pack) for (const g of [...fish.groups]) { const m = g.im.material, id = g.sp.id; if (S.done.includes(id) || PC.has((renderer.properties.get(m.map) || {}).__webglTexture)) continue; /* packed while loading */ S.at = id + ' old pictures'; try { await strips(m.map, await pic(N(id, '')), true); await strips(m.bumpMap, await pic(N(id, '_bump'), 1024), false); } catch (e) { S.err.push(id + ' ' + (e.message || e)); } } S.ready = true; })();
+    if (pack) for (const g of [...fish.groups]) { const m = g.im.material, id = g.sp.id; if (S.done.includes(id) || PC.has((renderer.properties.get(m.map) || {}).__webglTexture)) continue; /* packed while loading */ S.at = id + ' old pictures'; try { await strips(m.map, await pic(N(id, ''), HALFSKIN ? 1024 : 0), true); await strips(m.bumpMap, await pic(N(id, '_bump'), 1024), false); } catch (e) { S.err.push(id + ' ' + (e.message || e)); } } S.ready = true; })();
   return { tick() { const w = wake; wake = []; for (const r of w) r(); } };
 }

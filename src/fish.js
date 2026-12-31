@@ -104,10 +104,17 @@ export const LOOK = [0.55, 1.35, 0.8, 0.6];
 const FINS = [0.15, 0.15, 0.5];
 
 // photo skins (tools/trace.py): the picture itself, alpha in the PNG, bump red = relief, green = roughness
+// HALF SKINS ON COMPUTERS TOO (2026-12-31, owner: 'lots of stuttering now on the computer'): with 53 kinds the page took 1.1 GB of the 2 GB card, other programs ~0.9: full = freezes. A 2048 skin only shows on a fish longer than ~520 points on
+// screen; below that the chip reads the 1024 copy anyway. src/fullskin.js brings the full one for the few that are seen that large. ?halfskin=0 = every skin full
+const HQ = new URLSearchParams(typeof location !== 'undefined' ? location.search : ''); export const HALFSKIN = !PHONE && typeof window !== 'undefined' && !!(window.REEF2 || window.WRECK) && !['halfskin', 'pcpack', 'astc'].some((k) => HQ.get(k) === '0');
+// WHO IS NEAR WHOM (2026-12-31): every fish asked every other one three times a frame (84 x 84 x 3 = the largest part of the script, ~1 ms). Now every fourth frame a list of those that could touch it soon (their reach + 0.35 m, more
+// than two fish close in four frames); the rules themselves still work with the exact distances every frame
+export function nearLists(S, ALL) { const n = ALL.length; if (S.nbN === n && (S.nbT = (S.nbT + 1) % 4)) return; S.nbN = n; S.nbT = 0; if (!S.nbA || S.nbA.length < n * 4) S.nbA = new Float64Array(n * 4 + 64); const A = S.nbA; for (let i = 0; i < n; i++) { const f = ALL[i], p = f.pos; A[i * 4] = p.x; A[i * 4 + 1] = p.y; A[i * 4 + 2] = p.z; A[i * 4 + 3] = f.size * 0.75; (f.nb ||= []).length = 0; }
+  for (let i = 0; i < n; i++) { const x = A[i * 4], y = A[i * 4 + 1], z = A[i * 4 + 2], r = A[i * 4 + 3] + 0.41; for (let j = i + 1; j < n; j++) { const k = j * 4, R = r + A[k + 3], dx = x - A[k]; if (dx > R || dx < -R) continue; const dz = z - A[k + 2]; if (dz > R || dz < -R) continue; const dy = y - A[k + 1]; if (dy > R || dy < -R) continue; ALL[i].nb.push(ALL[j]); ALL[j].nb.push(ALL[i]); } } }
 export async function photoTextures(sp, renderer) {
   const L = new THREE.TextureLoader();
   const [map, bumpMap] = await Promise.all([L.loadAsync(`models/${sp.id}.png`), L.loadAsync(`models/${sp.id}_bump.png`)]);
-  { const [km, kb] = FISH_TEX_PHONE; if (PHONE && km < 2048) shrinkTex(map, km); if (kb < 2048 && (PHONE || FISH_BUMP_PC)) shrinkTex(bumpMap, kb); }   // relief maps 1024 on the PC too (owner 2026-11-24: 'on computer ... slight stutters or pauses': textures 847 MB vs PERF.md's 600 MB budget on the 2 GB P620; 14 fish relief maps 2048 -> 1024 = -230 MB; colour skins stay 2048). ?fishbump=2048 = old   // ?fishtex=map,bump (phones). 2026-11-18 (owner: "Fish are very blurry", after the adaptive sharpness): colour skins back to 2048 on phones (the side picture spans ~1740 texels, ~870 at 1024: soft once a fish fills the width at ratio 2-2.25); relief stays 1024. Phone textures 135 -> 263 MB (memcheck --phone; the round 15 freeze was 387 MB + a 326 MB heap)   // round 15 (iPhone froze at loading / went black): 2048 skins x2 per species = ~170 MB of GPU memory; phones get 1024 (a quarter)
+  { const [km, kb] = FISH_TEX_PHONE; if (PHONE && km < 2048) shrinkTex(map, km); if (HALFSKIN) shrinkTex(map, 1024); if (kb < 2048 && (PHONE || FISH_BUMP_PC)) shrinkTex(bumpMap, kb); }   // relief maps 1024 on the PC too (owner 2026-11-24: 'on computer ... slight stutters or pauses': textures 847 MB vs PERF.md's 600 MB budget on the 2 GB P620; 14 fish relief maps 2048 -> 1024 = -230 MB; colour skins stay 2048). ?fishbump=2048 = old   // ?fishtex=map,bump (phones). 2026-11-18 (owner: "Fish are very blurry", after the adaptive sharpness): colour skins back to 2048 on phones (the side picture spans ~1740 texels, ~870 at 1024: soft once a fish fills the width at ratio 2-2.25); relief stays 1024. Phone textures 135 -> 263 MB (memcheck --phone; the round 15 freeze was 387 MB + a 326 MB heap)   // round 15 (iPhone froze at loading / went black): 2048 skins x2 per species = ~170 MB of GPU memory; phones get 1024 (a quarter)
   map.colorSpace = THREE.SRGBColorSpace;
   for (const t of [map, bumpMap]) { t.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
   let topMap = null;   // back skin (tools/top_skin.py): only species whose json has "back"
@@ -673,6 +680,7 @@ export class FishSystem {
     if (this.tank && this.foot && OK()) {
       if (!fieldReady()) { const B = bommiePlacement(); buildRockField({ x: B.x, z: B.z, y0: B.y - 0.2, y1: BOM_TOP() + 0.7, top: bommieTop, gap: caveGap }); }
       const M = caveMouth(); if (M) { if (M.y === undefined) M.y = M.cells.reduce((a, c) => a + c[2], 0) / M.cells.length + 0.3; caveDirector(this, dt, M, (f) => startTour(this, f, M, OK(), hullR, fishFloor), CAVE_FISH); } }
+    if (ALL) nearLists(this, ALL);
     for (const g of this.groups) {
       const sw = g.swM, sw2 = g.sw2M, mx = g.mxM, b = g.sp.beh, md = g.md, own = g.own || this.newLife && (b.style === 'cleaner' && this.newLife.station ? cleaner : b.style === 'dartfish' && this.newLife.hole ? firefish : null);
       for (const f of g.fish) {
@@ -816,7 +824,7 @@ export class FishSystem {
           }
           const dy5 = dy;
           // KEEP CLEAR OF OTHER FISH: within ~1.5 body lengths of another fish, steer away from it (mostly sideways, a little up/down), stronger the closer it is
-          if (ALL) for (const o of ALL) { if (o === f || !o.home || o.pal === f) continue; const ox = f.pos.x - o.pos.x, oy = f.pos.y - o.pos.y, oz = f.pos.z - o.pos.z, rr = 0.75 * (f.size + o.size) + 0.06; if (Math.abs(ox) > rr || Math.abs(oz) > rr || Math.abs(oy) > rr) continue;
+          if (ALL) for (const o of f.nb) { if (!o.home || o.pal === f) continue; const ox = f.pos.x - o.pos.x, oy = f.pos.y - o.pos.y, oz = f.pos.z - o.pos.z, rr = 0.75 * (f.size + o.size) + 0.06; if (Math.abs(ox) > rr || Math.abs(oz) > rr || Math.abs(oy) > rr) continue;
             const l = Math.hypot(ox, oy, oz); if (l >= rr) continue; const k = (rr - l) / rr * 5 * (o.size >= f.size * 0.7 ? 1 : 0.4); if (l > 1e-4) { dx += ox / l * k; dz += oz / l * k; dy += oy / l * k * 0.3; } else dx += k; }
           // give the viewer room
           const vx = f.pos.x - cam.x, vy = f.pos.y - cam.y, vz = f.pos.z - cam.z, vl = Math.hypot(vx, vy, vz);
@@ -864,10 +872,10 @@ export class FishSystem {
           const cp = Math.cos(f.pitch);   // per-stroke surge (swim.surge, only if MEASURED) is inside v
           const px0 = f.pos.x, pz0 = f.pos.z;
           const wv0 = gzOn && f.gz.wall ? 0 : v; f.pos.x += Math.cos(f.yaw) * cp * wv0 * dt; f.pos.y += Math.sin(f.pitch) * wv0 * dt + (gzOn ? 0 : f.lift || 0) * Math.max(v, 0.03) * dt; f.pos.z -= Math.sin(f.yaw) * cp * wv0 * dt;   // + LEVEL CLIMB lift
-          if (ALL && !f.rail) for (const o of ALL) { if (o === f || !o.home || o.pal === f) continue; const ox = f.pos.x - o.pos.x, oy = f.pos.y - o.pos.y, oz = f.pos.z - o.pos.z, md2 = 0.4 * (f.size + o.size); if (Math.abs(ox) > md2 || Math.abs(oz) > md2 || Math.abs(oy) > md2) continue;
+          if (ALL && !f.rail) for (const o of f.nb) { if (!o.home || o.pal === f) continue; const ox = f.pos.x - o.pos.x, oy = f.pos.y - o.pos.y, oz = f.pos.z - o.pos.z, md2 = 0.4 * (f.size + o.size); if (Math.abs(ox) > md2 || Math.abs(oz) > md2 || Math.abs(oy) > md2) continue;
             const l = Math.hypot(ox, oy, oz); if (l >= md2) continue; const push = (md2 - l) * 0.5 / Math.max(l, 1e-4); if (l > 1e-4) { f.pos.x += ox * push; f.pos.y += oy * push * 0.5; f.pos.z += oz * push; } else f.pos.x += md2 * 0.5; }   // hard stop: never inside another fish (each of the two moves out half the overlap; the rock and cave stops below still win)
           // WHOLE BODIES (fish fix 2026-12-28): the stop above is a ball round each middle, so a small fish still went through a big one's tail or head. Nose, front, back and tail of both: closer than 0.13 of the two lengths, they slide apart, faster the closer (never a jump).
-          if (FISHFIX && ALL && !f.rail) for (const o of ALL) { if (o === f || !o.home || o.pal === f) continue; const S2 = f.size + o.size, ex = f.pos.x - o.pos.x, ey = f.pos.y - o.pos.y, ez = f.pos.z - o.pos.z, r0 = 0.6 * S2; if (Math.abs(ex) > r0 || Math.abs(ez) > r0 || Math.abs(ey) > r0) continue;
+          if (FISHFIX && ALL && !f.rail) for (const o of f.nb) { if (!o.home || o.pal === f) continue; const S2 = f.size + o.size, ex = f.pos.x - o.pos.x, ey = f.pos.y - o.pos.y, ez = f.pos.z - o.pos.z, r0 = 0.6 * S2; if (Math.abs(ex) > r0 || Math.abs(ez) > r0 || Math.abs(ey) > r0) continue;
             const fx = Math.cos(f.yaw) * f.size, fz = -Math.sin(f.yaw) * f.size, fy = Math.sin(f.pitch) * f.size, gx = Math.cos(o.yaw) * o.size, gz2 = -Math.sin(o.yaw) * o.size, gy = Math.sin(o.pitch) * o.size, m0 = 0.13 * S2; let bd = m0, bx = 0, bz = 0;
             for (let a = -0.42; a < 0.5; a += 0.28) for (let c = -0.42; c < 0.5; c += 0.28) { if (Math.abs(ey + fy * a - gy * c) > 0.22 * S2) continue; const hx = ex + fx * a - gx * c, hz = ez + fz * a - gz2 * c, h = Math.hypot(hx, hz); if (h < bd) { bd = h; bx = hx; bz = hz; } }
             if (bd < m0) { const q = (m0 - bd) / m0, sp = q * Math.max(1.6 * v, 0.5 * f.size) * 2 * dt * clamp(2 * o.size / S2, 0.3, 1.4), l = bd > 1e-3 ? bd : 1; f.pos.x += (bd > 1e-3 ? bx / l : Math.sin(f.yaw)) * sp; f.pos.z += (bd > 1e-3 ? bz / l : Math.cos(f.yaw)) * sp; } }

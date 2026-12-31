@@ -90,7 +90,7 @@ export function bossOf(f, S) { for (const o of S.all) { if (o.size < f.size * 2.
 function siteOf(S, id, T) { if (T.q) return T.q;   // a home given by place (src/tenhome.js)
   const M = S.sites || (S.sites = {}); if (M[id] && S.okNow.includes(M[id])) return M[id]; const m = caveMouth(), B = S.newLife && S.newLife.station; let b = null, bs = -9;
   for (const q of S.okNow) { const k = T.kinds.indexOf(q[5]); if (k < 0 || q[4] < 0.2 || Object.values(M).includes(q)) continue; const y = q[6] + q[4]; if (rockDist(q[0], y + 0.25, q[1]) < 0.3 || inCoral(S, q[0], y + 0.25, q[1], 0.05)) continue;
-    const l = Math.hypot(q[0] - S.tank.x, q[1] - S.tank.z) || 1, front = m ? ((q[0] - S.tank.x) * m.nx + (q[1] - S.tank.z) * m.nz) / l : 0, s = Math.min(q[4], 0.8) + front * 0.6 - k * 0.12 - (B && Math.hypot(q[0] - B.x, q[1] - B.z) < 0.9 ? 0.5 : 0); if (s > bs) { bs = s; b = q; } }
+    const l = Math.hypot(q[0] - S.tank.x, q[1] - S.tank.z) || 1, front = m ? ((q[0] - S.tank.x) * m.nx + (q[1] - S.tank.z) * m.nz) / l : 0, s = Math.min(q[4], 0.8) + front * 0.6 - k * 0.12 - (B && Math.hypot(q[0] - B.x, q[1] - B.z) < 0.9 ? 0.5 : 0) - Math.max(0, l - 2.4) * 1.5 /* near the reef's middle, where the lens goes (2026-12-31, owner: 'some smaller fish are way out over the open sand'): the chromis lived 5.8 m out, the sweetlips 5.2, the humbugs 4.5 */; if (s > bs) { bs = s; b = q; } }
   return (M[id] = b);
 }
 // a group living over its own coral: each holds its place against the water, darts for food and comes back; at an alarm all go down beside the branches. false = no such coral

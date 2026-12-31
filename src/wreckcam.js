@@ -33,7 +33,7 @@ export function wander({ camera, clearWay, keepOut, stars, seek, spot, wood }) {
 
 // THE SHARED CALM CAMERA in the Wreck (2026-12-28, src/calmcam.js): the same slow diver as in Reef Room 2; the clear places above are its wide views. ?calmcam=0 = wander() above
 export function calmWreck({ camera, clearWay, stars, wood, sandY }) {
-  let A = [], t = -9; const list = () => { const n = performance.now() / 1000; if (n - t > 1.5 || !A.length) { A = stars().filter((o) => !(o.f.sp && o.f.sp.big)); t = n; } return A; };
+  let A = [], t = -9; const list = () => { const n = performance.now() / 1000; if (n - t > 1.5 || !A.length) { A = stars(); t = n; } return A; };
   const C = calmCam({ camera, sand: sandY, heart: new V3(0, 3, 0), lift: 0.24, home: new V3(-0.2, 2.4, 0.6), roam: 4.5, lit: (p) => clearWay(p, b_.copy(p).addScaledVector(SUN_, 9), 0.02), stars: list, hero: (k) => HERO(k), clear: (p) => Math.min(wood(p.x, p.y, p.z), p.y - sandY(p.x, p.z) - 0.05, 17 - p.y), sees: (p, q, r) => clearWay(p, a_.lerpVectors(p, q, Math.max(0, 1 - r / (p.distanceTo(q) || 1))), 0.04), mark: (f, on) => { f.tame = on; },
     views: SPOT.map(([p, l], i) => ({ id: 's' + i, p: new V3(...p), l: new V3(...l), fov: 48 })) });
   return { S: C.S, step: (dt) => C.step(dt), start: () => C.start(), stop: () => C.stop(), place() { const i = [3, 3, 9, 8][Math.floor(R() * 4)]; C.start(new V3(...SPOT[i][0]), new V3(...SPOT[i][1]), camera.aspect < 1 ? 66 : 48); } }; }
