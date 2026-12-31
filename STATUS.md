@@ -1,10 +1,10 @@
 # Status (rewrite in place; this is not a diary)
 
 ## Now
-- Day octopus, Asset Viewer only. The owner saw a joint under the head and stiff, whip-like arms. Rolled the exposed rim inside a broader web. The lower arms now fold under the body, the tips follow a bend more slowly and overlapping shadows stay visible. The camera and both tanks are unchanged. Awaiting the owner's verdict.
-- Review big.html?kind=octo&orbit=1 or the Day octopus card. Use &oneArm=1 for a single push or &capture=film for the earlier replay. Arms still sometimes line up and some crossings can overlap. Contact, weight and folds remain estimates.
-- Run node tools/check_octo.mjs. A single stroke moved the body 12.2 cm with grip and 0 without. The 60-second runs at 25, 30 and 60 Hz agreed. Peak tip acceleration sampled at 30 Hz fell from 21.1 to 3.6 m/s². This measures the simulated tips before terrain corrections. It is not a biological target.
-- Reviewed front and side close-ups, half-second and slow-motion frame sequences, field footage and simulator shots. Checked the switch to lift and verified planted points on the mesh. The motion and arm calculations took 0.43–0.71 ms versus 0.29–0.89 ms in two local runs. Same mesh and texture sizes. No physical iPhone or P620 test.
+- Day octopus, Asset Viewer only. The owner saw arms merging as they crossed. Check the whole span between samples, keep each grip on its own patch of sand and let the other arm slide or lift around it. The web still joins the arms near the head. No camera or tank changes. Awaiting the owner's verdict.
+- Review big.html?kind=octo&orbit=1 or the Day octopus card. The new contact rules apply to the continuous crawl, including &oneArm=1. The earlier &capture=film replay and swimming are separate.
+- Run node tools/check_octo.mjs for grip spacing, movement and frame rate checks. Run node tools/check_octo_contacts.mjs in a Playwright setup for the actual viewer curves. At 30 Hz over a minute, 2 of 1,800 frames had arm centres closer than 75% of the combined estimated radii beyond the web, down from 1,756. These are samples, not exact tests of every skin triangle. Watch the turns at 8.7 and 26.7 seconds. Brief contacts and quick corrections can still occur.
+- Checked separate grips at 25, 30 and 60 Hz. Grounded patches held still. In one local run the arm update rose from 0.38 ms to 0.87 ms. No new geometry or textures. No physical iPhone or Quadro P620 test.
 - 2026-12-30: first plain-HTML copy of all three pages, the same versions the owner was using that day. All three open without errors at computer and phone size (simulated phone, not a real iPhone).
 - The owner's earlier private pages are separate copies. Changes here do not reach them.
 

@@ -1,0 +1,70 @@
+// node tools/check_octo_contacts.mjs — run the viewer's own arm and floor
+// updates without drawing 1,800 frames. Inspect the same cubic curves as
+// the vertex shader. Widths are conservative estimates, not triangle tests.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {serve} from './serve.mjs';
+
+const server=await serve(0);
+let browser;
+try {
+  browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+  const page=await browser.newPage({viewport:{width:480,height:320}});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/big.html?kind=octo&orbit=1');
+  await page.waitForFunction(()=>window.ten?.isReady(),null,{timeout:120000});
+  const result=await page.evaluate(async()=>{
+    ten.renderer.setAnimationLoop(null);
+    const {crawl}=await import('/src/octoPush.js');
+    const f=BIGS.all[0], far=new ten.THREE.Vector3(0,90,0);
+    f.capture=crawl();
+    f.arm=null;
+    const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
+    const rows=Array.from({length:8},()=>new Float32Array(40*4));
+    let slip=0, held=0, deep=0, worst=1, worstFrame=0;
+    for(let frame=0;frame<1800;frame++) {
+      BIGS.step(1/30,far);
+      const c=f.arm.c, tex=f.U.uN.value.image.data;
+      if(!tex.every(Number.isFinite)) throw Error('invalid arm at frame '+frame);
+      for(const arm of f.capture.arms) {
+        const a=arm.i, row=rows[a];
+        arm.pins.forEach((pin,k)=>{
+          const n=(20*a+8+k)*3;
+          slip=Math.max(slip,Math.hypot(c[n]-pin.x,c[n+2]-pin.z));
+          held++;
+        });
+        // The shared web intentionally joins the eight bases.
+        for(let p=0;p<40;p++) {
+          const j=6+Math.floor(p/3), t=(p%3)/3, end=20*a+19;
+          const n=20*a+j, m=Math.min(end,n+1);
+          for(let axis=0;axis<3;axis++) {
+            const x=c[3*n+axis], y=c[3*m+axis];
+            const u=.5*(y-c[3*(n-1)+axis]);
+            const v=.5*(c[3*Math.min(end,m+1)+axis]-x);
+            row[4*p+axis]=x+t*(u+t*(3*(y-x)-2*u-v+t*(2*(x-y)+u+v)));
+          }
+          const width=k=>widths[k]*tex[4*(40*a+k)+3];
+          row[4*p+3]=.001*f.K.len*f.U.uC2.value.w*1.17*
+            ((1-t)*width(j)+t*width(Math.min(19,j+1)));
+        }
+      }
+      let ratio=1;
+      for(let a=0;a<8;a++) for(let b=0;b<a;b++) {
+        const u=rows[a],v=rows[b];
+        for(let i=0;i<u.length;i+=4) for(let j=0;j<v.length;j+=4) {
+          const x=u[i]-v[j], y=u[i+1]-v[j+1], z=u[i+2]-v[j+2];
+          const d=u[i+3]+v[j+3], d2=x*x+y*y+z*z;
+          if(d2<d*d) ratio=Math.min(ratio,Math.sqrt(d2)/d);
+        }
+      }
+      if(ratio<.75) deep++;
+      if(ratio<worst) { worst=ratio; worstFrame=frame; }
+    }
+    return {held,slip,deep,worst,worstFrame};
+  });
+  console.log(result);
+  assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
+  assert(result.deep<10,'repeated deep arm intersections');
+} finally {
+  await browser?.close();
+  server.close();
+}

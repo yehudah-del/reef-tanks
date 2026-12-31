@@ -22,6 +22,13 @@ function run(options, fps, seconds) {
     path.push({x,z,yaw:body.yaw});
     for(const a of model.arms) {
       phases.add(a.state);
+      // Two loaded patches cannot occupy the same piece of sand.
+      for(const b of model.arms) {
+        if(b.i>=a.i) break;
+        for(const p of a.pins) for(const q of b.pins) {
+          assert(Math.hypot(p.x-q.x,p.z-q.z)>=.08*body.K.len,'overlapping grips');
+        }
+      }
       if(a.force>0) {
         assert(a.pins.length>0);
         working.add(a.i);

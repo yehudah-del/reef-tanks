@@ -107,9 +107,30 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     best.target=spread[best.i]+.56*wrap(dir+Math.PI-yaw-spread[best.i]);
     delay=single?6:.38+.22*random();
   }
+  // Reserve room for the whole suction patch. Slide the incoming
+  // arm sideways before attachment, never a pad already bearing weight.
+  function land(a,L) {
+    for(const b of arms) {
+      if(!b.pins.length || a===b) continue;
+      let closest=Infinity, dx=0,dz=0;
+      for(let j=grip;j<=grip+2;j++) for(const pin of b.pins) {
+        const p=a.points[j], x=p.x-pin.x, z=p.z-pin.z;
+        const d=x*x+z*z;
+        if(d<closest) { closest=d;dx=x;dz=z; }
+      }
+      const dist=Math.sqrt(closest);
+      if(dist>=.099*L) continue;
+      const move=Math.min(.42*L*step,.099*L-dist)/Math.max(.00001,dist);
+      for(let j=4;j<=15;j++) {
+        const p=a.points[j], w=move*ease((j-4)/4)*ease((15-j)/5);
+        p.x+=w*dx;p.z+=w*dz;
+      }
+    }
+  }
   function drive(a,L) {
     a.wait-=step; a.time+=step; a.force=0;
     const u=Math.min(1,a.time/a.duration);
+    if((a.state==='shorten'||a.state==='settle')&&!a.pins.length) land(a,L);
     if(a.state==='shorten') {
       a.contraction=1-.36*ease(u);
       if(u===1) begin(a,'settle',.12);
@@ -120,6 +141,14 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
         const p=a.points[grip+a.pins.length];
         if(p.lift<.001*L) {
           if(!a.pins.length) {
+            for(const b of arms) for(const pin of b.pins) for(let j=grip;j<=grip+2;j++) {
+              const q=a.points[j];
+              if(Math.hypot(q.x-pin.x,q.z-pin.z)<.085*L) {
+                // No safe foothold yet. Stay loose and seek a new one.
+                begin(a,'shorten',.18);
+                return;
+              }
+            }
             a.base=a.points.slice(0,grip).map(q=>({x:q.x-x,z:q.z-z}));
           }
           a.pins.push({x:p.x,z:p.z});
@@ -270,15 +299,6 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
   return {
     arms,
     sample:(i,j)=>j>grip+2?skin[i][j]:arms[i].points[j],
-    // Fade the overlap correction out before landing, then restore it
-    // gradually on release. A binary switch makes the pad jump in height.
-    clearance(i,j) {
-      if(j<grip-2 || j>grip+4) return 1;
-      const a=arms[i],u=a.time/a.duration;
-      const down=a.state==='free'?0:a.state==='shorten'?ease((u-.62)/.38):
-        a.state==='recover'?1-ease(u/.55):1;
-      return 1-down*ease((j-grip+3)/3)*ease((grip+5-j)/3);
-    },
     planted:(i,j)=>j>=grip && j<grip+arms[i].pins.length,
     advance(f,dt,h) {
       const L=f.K.len;

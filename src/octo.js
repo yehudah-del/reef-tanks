@@ -234,7 +234,8 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       }
     }
   }
-  if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
+  if (crown) contacts(s,L*rs,dt,f.capture,h);
+  else if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
   for (let i=0; i<NA; i++) {
     const o = i*NN*3, c = s.c;
     rd.set(0,Math.cos(PH[i]),Math.sin(PH[i])).applyQuaternion(q);
@@ -247,49 +248,116 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; } }
   s.fresh = false; s.h = h; f.U.uN.value.needsUpdate = true; }
 
-// Under the web, the rear strip rests on the sand. Give the returning
-// arms room above it where their centres overlap. Work from the bottom
-// up so contacts do not swap order from one frame to the next.
-// Near the head the web joins the arms. Beyond it, consider crossings
-// on both sides, including arms that aren't neighbours around the mouth.
-// Resolve from the sand up. A landing patch always has priority.
-const stackOrder=[0,7,1,6,2,5,3,4];
-const radii=Array.from({length:NN},(_,j)=>at(HW,t_(j)));
-function stackCrawl(s,scale,dt,motion) {
-  const c=s.c, rate=1-Math.exp(-dt*22);
-  for(let rank=0;rank<NA;rank++) {
-    const i=stackOrder[rank], base=i*NN*3;
-    for(let j=5;j<NN;j++) {
-      const n=base+3*j, r=radii[j]*scale;
-      let up=0;
-      for(let other=0;other<NA;other++) {
-        if(other===rank) continue;
-        const b=stackOrder[other], start=b*NN*3;
-        const planted=other>rank;
-        if(planted && !motion.arms[b].pins.length) continue;
-        for(let k=planted?8:5;k<(planted?11:NN);k++) {
-          if(planted && !motion.planted(b,k)) continue;
-          const m=start+3*k,dx=c[n]-c[m],dz=c[n+2]-c[m+2];
-          const d=(r+radii[k]*scale)*1.15+.003*scale;
-          const dist2=dx*dx+dz*dz;
-          if(dist2>=d*d) continue;
-          const touch=Math.sqrt(d*d-dist2);
-          up=Math.max(up,(c[m+1]-c[n+1]+touch)*S(0,.4,touch/d));
+// Widths measured across the arm mesh at each centreline sample, before
+// the shader's taper and volume adjustment. The first five rings share skin.
+const armWidth=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
+const bodies=NA*NN;
+function contacts(s,scale,dt,motion,h) {
+  // Keep the last deflection in world coordinates so the over/under
+  // relationship survives a change in direction. Grips have zero mobility.
+  const c=s.c;
+  const data=s.contact??= {
+    target:new Float32Array(c.length), shift:new Float32Array(c.length),
+    radius:new Float32Array(bodies), free:new Float32Array(bodies),
+    floor:new Float32Array(bodies), pairs:new Uint16Array(bodies*bodies)
+  };
+  const {target,shift,radius,free,floor,pairs}=data;
+  target.set(c);
+  const carry=Math.exp(-3*dt);
+  for(let a=0;a<NA;a++) for(let j=5;j<NN;j++) {
+    const i=a*NN+j,n=i*3;
+    const arm=motion.arms[a], landing=arm.state==='shorten'||arm.state==='settle';
+    const pad=j>=8 && j<=10;
+    const approach=landing && pad ? 1-S(.34,1,arm.time/arm.duration) : 1;
+    const weight=arm.state==='settle' && pad ? 0 : approach;
+    const mobility=motion.planted(a,j)?0:(.055+.945*weight)*S(4,6,j);
+    free[i]=mobility;
+    const w=carry*mobility;
+    for(let d=n;d<n+3;d++) c[d]+=shift[d]*w;
+    radius[i]=scale*(.001*armWidth[j]*1.41+.0015);
+    floor[i]=h.ground(c[n],c[n+2])+scale*at(HW,t_(j))*.96;
+  }
+  // Broad phase: expanded boxes of tapered spans, not just joint centres.
+  let count=0;
+  for(let a=0;a<NA-1;a++) for(let i=a*NN+5;i<(a+1)*NN-1;i++){
+    const n=i*3, r=radius[i]+scale*.046;
+    const x0=Math.min(c[n],c[n+3])-r,x1=Math.max(c[n],c[n+3])+r;
+    const z0=Math.min(c[n+2],c[n+5])-r,z1=Math.max(c[n+2],c[n+5])+r;
+    for(let b=a+1;b<NA;b++) for(let k=b*NN+5;k<(b+1)*NN-1;k++){
+      const m=k*3;
+      if((c[m]<x0&&c[m+3]<x0)||(c[m]>x1&&c[m+3]>x1)||
+         (c[m+2]<z0&&c[m+5]<z0)||(c[m+2]>z1&&c[m+5]>z1)) continue;
+      pairs[count++]=i; pairs[count++]=k;
+    }
+  }
+  // Let the previous crossing relax along the arm before taking
+  // another step. Keep a fair curve even when the base changes side.
+  for(let pass=0;pass<10;pass++) {
+    // Spread the displacement along the muscle to avoid sharp corners.
+    for(let a=0;a<NA;a++) for(let j=5;j<NN;j++){
+      const i=a*NN+j,n=i*3;
+      if(!free[i]) continue;
+      if(data.ready && free[i]===1 && pass<9) {
+        const dx=c[n]-target[n]-shift[n],dy=c[n+1]-target[n+1]-shift[n+1],dz=c[n+2]-target[n+2]-shift[n+2];
+        const limit=(pass<6 ? .58 : .80)*dt;
+        const dist2=dx*dx+dy*dy+dz*dz;
+        if(dist2>limit*limit) {
+          const pull=1-limit/Math.sqrt(dist2);
+          c[n]-=pull*dx;c[n+1]-=pull*dy;c[n+2]-=pull*dz;
         }
       }
-      const idx=i*NN+j;
-      const delta=Math.min(up,2*r+.009*scale)*S(4,8,j)-s.height[idx];
-      s.height[idx]+=cl(delta*rate,-.19*dt,.26*dt);
-      s.offset[j]=s.height[idx];
+      const w=(pass<2 ? .26 : pass<6 ? .12 : pass<9 ? .04 : 0)*free[i];
+      for(let d=n;d<n+3;d++) {
+        const next=j===NN-1?d:d+3;
+        c[d]+=w*((c[d-3]-target[d-3])+(c[next]-target[next])-2*(c[d]-target[d]));
+      }
+      c[n+1]=Math.max(floor[i],c[n+1]);
     }
-    for(let j=5;j<NN;j++) {
-      const y=.5*s.offset[j]+.25*(s.offset[j-1]+s.offset[Math.min(j+1,NN-1)]);
-      c[base+3*j+1]+=motion.clearance(i,j)*y;
+    for(let p=0;p<count;p+=2){
+      const i=pairs[p],k=pairs[p+1], n=3*i,m=3*k;
+      const dx=c[n]-c[m],dy=c[n+1]-c[m+1],dz=c[n+2]-c[m+2];
+      const ax=c[n+3]-c[n],ay=c[n+4]-c[n+1],az=c[n+5]-c[n+2];
+      const bx=c[m+3]-c[m],by=c[m+4]-c[m+1],bz=c[m+5]-c[m+2];
+      const aa=ax*ax+ay*ay+az*az+1e-10,bb=bx*bx+by*by+bz*bz+1e-10;
+      const ab=ax*bx+ay*by+az*bz,ad=ax*dx+ay*dy+az*dz,bd=bx*dx+by*dy+bz*dz;
+      // Closest points of the two finite segments. Parallel spans
+      // use the clamped projection, including their endpoints.
+      const det=aa*bb-ab*ab;
+      let u=det>1e-14?cl((ab*bd-bb*ad)/det,0,1):0;
+      const v=cl((bd+ab*u)/bb,0,1);
+      u=cl((ab*v-ad)/aa,0,1);
+      const x=dx+ax*u-bx*v,y=dy+ay*u-by*v,z=dz+az*u-bz*v;
+      const d2=x*x+y*y+z*z;
+      const gap=mix(radius[i],radius[i+1],u)+mix(radius[k],radius[k+1],v);
+      if(d2>=gap*gap) continue;
+      const d=Math.sqrt(d2);
+      const a0=free[i]*(1-u),a1=free[i+1]*u,b0=free[k]*(1-v),b1=free[k+1]*v;
+      const inv=a0*(1-u)+a1*u+b0*(1-v)+b1*v;
+      if(inv<1e-5) continue;
+      const move=Math.min((gap-d)/inv,.005*scale/Math.max(.1,inv));
+      // Close to the sand, use a little more lift than sideways
+      // thrust. This lets a free arm ride across a loaded one.
+      // A slim tip can lie below the centre of a thick planted arm.
+      // Pushing it down into the floor cannot separate them.
+      const lockedA=a0+a1<.25, lockedB=b0+b1<.25;
+      const sign=lockedB&&!lockedA?1:lockedA&&!lockedB?-1:y>=0?1:-1;
+      const normalY=sign*(sign*y<0 ? .20*gap:Math.abs(y)+.48*(gap-d));
+      const factor=move/Math.sqrt(x*x+normalY*normalY+z*z);
+      const X=x*factor,Y=normalY*factor,Z=z*factor;
+      c[n]+=X*a0;c[n+1]+=Y*a0;c[n+2]+=Z*a0;
+      c[n+3]+=X*a1;c[n+4]+=Y*a1;c[n+5]+=Z*a1;
+      c[m]-=X*b0;c[m+1]-=Y*b0;c[m+2]-=Z*b0;
+      c[m+3]-=X*b1;c[m+4]-=Y*b1;c[m+5]-=Z*b1;
     }
+  }
+  data.ready=true;
+  for(let i=0;i<bodies;i++) {
+    const n=i*3;
+    if(free[i]) c[n+1]=Math.max(c[n+1],floor[i]);
+    for(let d=n;d<n+3;d++) shift[d]=c[d]-target[d];
   }
 }
 function layerArms(s, scale, weight, dt, motion) {
-  if(motion?.arms) return stackCrawl(s,scale,dt,motion);
   const c = s.c;
   for (let side=1; side>=-1; side-=2) {
     for (let rank=1; rank<4; rank++) {
