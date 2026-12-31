@@ -22,6 +22,7 @@ None ordered yet: ask the owner what comes first. When jobs are agreed, list the
 - Soft corals in the Wreck look leafy from closer than about 1 m.
 
 ## Log (last five changes)
+- 2026-12-31: turtle: the neck cracked open on the downstroke. In GL.turtle (src/bigs.js) neck, shoulder skin and arms now share one bend weight taken from the resting position; never give them separate ones. The blade starts on a smooth curve behind the elbow. Awaiting the owner's verdict.
 - 2026-12-31: turtle, both tanks and Assets: the front arms grow out of the neck in one skin that stretches and folds with the stroke (shape and skin in models/big/turtle.*, motion in GL.turtle in src/bigs.js: the vFo lines). Made outside this repo; octopus work untouched. Awaiting the owner's verdict.
 - 2026-12-30: shelved the arm-driven trial after review.
 - 2026-12-30: copy made; guide, taste rules and page check added.
