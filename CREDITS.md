@@ -549,3 +549,13 @@ No Commons clip found for Zanclus, Choerodon, T. lunare, A. lineatus (a T. ruepp
 - motion/clips/octo_m.webm: Wikimedia Commons, MartinThoma, CC0, "Sealife-Munich-Octopus.ogv"
 - motion/clips/octo_n.webm: Wikimedia Commons, , CC BY-SA 3.0, "Moving Octopus Vulgaris 2005-01-14.ogv"
 - motion/clips/octo_o.webm: Wikimedia Commons, John, CC BY 3.0, "Giant Pacific Octopus in Washington.webm"
+
+### Octopus crawl measurements
+
+Guy Levy, Tamar Flash and Binyamin Hochner, [Arm Coordination in Octopus Crawling Involves Unique Motor Control Strategies](https://doi.org/10.1016/j.cub.2015.02.064), Current Biology (2015), [Movie S2](https://ars.els-cdn.com/content/image/1-s2.0-S0960982215002663-mmc3.mp4). Reference only. The publisher's film and stills are not distributed here.
+
+`tools/track_octo.py` measures the body markers and tracks eight manually traced arms between seven poses in frames 0–90. The camera looks through the floor. The projected paths are adapted to the day octopus model. Hidden parts, height and contact are inferred. Frames 91–154 are an original return stroke with staggered releases. `src/octoTrack.js` contains only numerical paths made for this project.
+
+### Octopus propulsion
+
+The Asset Viewer uses the shortening, anchoring and pushing sequence described by Levy, Flash and Hochner (2015, above) and Scott L. Hooper, [Octopus Movement: Push Right, Go Left](https://doi.org/10.1016/j.cub.2015.02.066). See also [Yekutieli et al. on arm mechanics during reaching](https://pubmed.ncbi.nlm.nih.gov/15829594/). The floor contacts, bends, forces, timing and water resistance in `src/octoPush.js` are simplified for this model. No film frames or external artwork are included.

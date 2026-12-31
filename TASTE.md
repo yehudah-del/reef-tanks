@@ -28,7 +28,7 @@ If one of these words fits, it is not finished: cartoon, painted, low res, slab,
 - Every movement comes from real footage or a named source. If you do not know, use none, and say so.
 - Bodies bend where the muscles bend them, with a stiff skull. This matters most. Swimming speed follows the tail or fin strokes.
 - No nodding, no nose pointing up, no hanging dead still, no darting without cause.
-- Fish of one kind never move in step. Arms and legs never all do the same thing.
+- Fish of one kind never move in step. Arms and legs never all do the same thing. A crawling octopus should pass for real footage to a marine biologist. Compare the motion with real film. Shorten, grip, then extend to push the body. Keep the loaded section planted. Let the arms release separately and never snap back into a starting pose.
 - Lively, but calm: this is for relaxing. Small repeated beats look too fast, even at the real pace.
 - Do not overcorrect. "Too stiff" means measure how much, not make it loose.
 

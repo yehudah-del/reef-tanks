@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { underwater } from './water.js';
 import { PHONE } from './phone.js';
-import { OCTO, octoGL, octoFR, octoU, octoMove, octoArms } from './octo.js';
+import { OCTO, octoGL, octoFR, octoU, octoMove, octoArms, octoShadow } from './octo.js';
 const V3 = THREE.Vector3, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, R = Math.random, D = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t;
 // len = metres nose to rear, wide = what fills the picture (m), v = cruise m/s, need = free water wanted round it, lo/hi = metres over the sand, turn = rad/s, hero = how good to watch (0..1)
 export const BIG = {
@@ -92,6 +92,7 @@ export async function bigs({ scene, camera, renderer, packer = null, ground, cle
   const api = { all, st, on: true, free, gnd: ground, over: (p) => p.y - ground(p.x, p.z), step(dt, cam = camera) { dt = Math.min(dt, 0.05); const F = null; for (const f of all) { if (!f.on) { const p = pickGoal(f, true); if (p) { f.pos.copy(p); f.on = true; } else continue; } f.w += dt; f.fr = Math.max(0, f.fr - dt / 3); const c = cam.position || cam, ps = f.own ? 0 : steer(f, dt, c), [pt, rl] = MOVE[f.id](f, dt, ps, c), p = f.pos; f.yaw = wrap(f.yaw + f.yr * dt); f.pitch += (pt - f.pitch) * Math.min(1, dt * (f.pk || 0.9)); f.roll += (rl - f.roll) * Math.min(1, dt * 1.4);
       const v = (f.id === 'cuttle' ? f.V : f.sv) * (1 - 0.65 * Math.min(1, f.tight || 0)), cut = f.id === 'cuttle', cp = Math.cos(f.pitch); if (!f.own) { p.x += Math.cos(f.yaw) * cp * v * dt; p.z -= Math.sin(f.yaw) * cp * v * dt; f.vy = (f.vy || 0) + ((cut ? Math.sin(ps) * Math.max(Math.abs(v), 0.05 + 0.1 * f.tight) : Math.sin(f.pitch) * v) - (f.vy || 0)) * Math.min(1, dt * 2); p.y += f.vy * dt; { const e = Math.min(1, dt * 2); f.sx = (f.sx || 0) + ((f.gx || 0) - (f.sx || 0)) * e; f.sy = (f.sy || 0) + ((f.gy || 0) - (f.sy || 0)) * e; f.sz = (f.sz || 0) + ((f.gz || 0) - (f.sz || 0)) * e; p.x += f.sx * dt; p.y += f.sy * dt; p.z += f.sz * dt; } /* a soft sideways slide off anything too near */ } f.x = p.x; f.y = p.y; f.z = p.z;
       if (!f.m.visible && (seenNow || !inView(p, f.size * 1.4))) f.m.visible = f.sm.visible = true; const m = f.m; m.position.copy(p); m.position.y += (f.lift || 0) * f.K.len; m.rotation.set(f.roll, f.yaw, f.pitch); if (f.id === 'octo') octoArms(f, dt, oct); push(f, dt);
+      if (f.id === "octo" && octoShadow(f, ground)) continue;
       const P = f.sm.geometry.attributes.position, h = p.y - ground(p.x, p.z), wx = (f.id === 'ray' ? 1.0 : 0.95) * f.K.len, wz = (f.id === 'ray' ? 1.35 : f.id === 'turtle' ? 0.8 : f.id === 'octo' ? 0.42 + 0.5 * f.g : 0.42) * f.K.len, k = 1 + h * 0.18, co = Math.cos(f.yaw), si = Math.sin(f.yaw), cx = p.x - h * 0.2, cz = p.z - h * 0.35, op = 0.42 * S(3.2, 0.4, h); f.sm.material.opacity = op; if (op > 0.01 && (f.tick & 1)) { for (let j = 0, i = 0; j < 9; j++) for (let a = 0; a < 9; a++, i++) { const lx = (a / 8 - 0.5) * wx * k * 1.3, lz = (j / 8 - 0.5) * wz * k * 1.3, x = cx + lx * co + lz * si, z = cz - lx * si + lz * co; P.setXYZ(i, x, ground(x, z) + 0.012, z); } P.needsUpdate = true; } } },
     pose(id) { return all.find((f) => f.id === id); } };
   return api; }
