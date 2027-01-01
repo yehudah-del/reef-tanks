@@ -23,6 +23,7 @@ try {
     f.arm=null;
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
+    let rootRadius=0, duration=0;
     let peakTip=0, peakArm=0, previous;
     const supported=new Set(), settled=new Set();
     let slip=0, held=0, deep=0, worst=1, worstFrame=0;
@@ -30,11 +31,24 @@ try {
       BIGS.step(1/30,far);
       const flying=!!f.capture.flight;
       if(flying&&!airborne) flights++;
-      if(!flying&&airborne) landings++;
+      if(!flying&&airborne) {
+        landings++;
+        if(duration<9 || duration>12) throw Error('unexpected swim duration '+duration);
+        duration=0;
+      }
+      if(flying) duration+=1/30;
       airborne=flying;
       high=Math.max(high,f.pos.y-BIGS.gnd(f.pos.x,f.pos.z));
       const c=f.arm.c, tex=f.U.uN.value.image.data;
       if(!tex.every(Number.isFinite)) throw Error('invalid arm at frame '+frame);
+      // The inner edge of the web stays inside the head in model
+      // space, including the frames when the tips first touch sand.
+      if(flying) for(let a=0;a<8;a++) {
+        const n=40*a*4;
+        const distance=Math.hypot(tex[n]-.17,tex[n+1],tex[n+2]);
+        rootRadius=Math.max(rootRadius,distance);
+        if(distance>.085) throw Error('detached arm '+a+' at frame '+frame);
+      }
       // Check the positions sent to the skin, after all collision passes.
       if(previous&&!flying) for(let i=0;i<160;i++) {
         const n=3*i;
@@ -89,7 +103,7 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {flights,landings,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {flights,landings,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');

@@ -175,13 +175,18 @@ const nowPoint = new V3(), lastPoint = new V3();
 const floorRotation=new THREE.Euler(0,0,0,'YZX');
 function stream(f,b,s,h,dt,rs) {
   const L=f.K.len, c=s.c, time=b.time;
+  // Bury the first ring inside the head before lift. Keep it there
+  // until after touchdown. Only the free lengths trail in the water.
+  const seated=S(0,.32,time)*S(7.62,7.24,time);
   for(let i=0;i<NA;i++) {
     const cp=Math.cos(PH[i]), sp=Math.sin(PH[i]);
     const delay=.12*(1-cp)+.07*sp;
     v0.set(XC+.027-PIV,CY[0]+.003+cp*(BH[0]*.95-.022),sp*(BW[0]*.92-.023));
     for(let j=0;j<NN;j++) {
       const t=t_(j), n=(i*NN+j)*3, lag=t*(.53+delay);
-      const w=S(.04+lag,1.02+lag,time)*S(7.49-.32*t+delay*.25,5.95-.34*t,time);
+      const free=S(1,7,j);
+      const sweep=S(.04+lag,1.02+lag,time)*S(7.49-.32*t+delay*.25,5.95-.34*t,time);
+      const w=mix(seated,sweep,free);
       const open=b.fan*(1-.15*cp);
       const run=t*.56*(1+(LA[i]-1)*t);
       const trail=S(.08,.65,run);
@@ -194,6 +199,13 @@ function stream(f,b,s,h,dt,rs) {
       const drop=trail*(.19+.028*Math.sin(3.1*(time-run))-.14*open);
       A.set(v0.x-run*(1-.54*fan*fan),v0.y+cp*(radius-.061)-drop,
         v0.z+sp*(radius-.061)+trail*(.038*Math.sin(1.8*(time-run))+b.drag));
+      // Taper back into the shared crown. A wide open edge here
+      // exposes the pale undersides of the arms around the eyes.
+      const root=1-S(0,4.8,j);
+      const r0=.014+.015*j;
+      A.x=mix(A.x,.17-PIV-.031*j,root);
+      A.y=mix(A.y,CY[0]+.003+cp*r0,root);
+      A.z=mix(A.z,sp*r0,root);
       A.multiplyScalar(L).applyQuaternion(q).add(f.pos);
       c[n]=mix(c[n],A.x,w);
       c[n+2]=mix(c[n+2],A.z,w);

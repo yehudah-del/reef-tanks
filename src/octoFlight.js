@@ -19,7 +19,7 @@ function crossing(f,trip) {
   const jets=[.34,1.36,2.25,3.43,4.44];
   const power=[.93,1,.88,.95,.61];
   return {time:0,start:{x,z,yaw},end,ground:f.pos.clone(),jets,power,
-    rate:1+.075*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
+    rate:.73+.04*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
 }
 
 function swim(f,b) {

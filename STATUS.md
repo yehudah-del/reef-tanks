@@ -1,10 +1,10 @@
 # Status (rewrite in place; this is not a diary)
 
 ## Now
-- Day octopus in Assets only. The owner approved the crawl. It now leads with the mantle, jets and glides, opens the arms to brake, settles and crawls again. No tank or camera changes. Awaiting the owner's verdict on swimming and landing.
+- Day octopus in Assets only. The owner approved the crawl. The first swim now lasts about 10 seconds. The web stays tucked inside the head through lift, glide and landing. The tips still trail. No tank or camera changes. Awaiting the owner's verdict on swimming and landing.
 - Review big.html?kind=octo&orbit=1&swim=1 for early takeoff. The regular card starts with 11 seconds of crawling. Frighten starts a swim from the floor. Keep &oneArm=1 and &capture=film for separate studies.
-- Compared side and overhead sequences with Baron's Red Sea film. Run node tools/check_octo.mjs and node tools/check_octo_contacts.mjs for crawling. Add --swim to the second command for repeated landings. The 80-second viewer test recorded four landings and no deep overlaps in sampled arm curves. This does not test every skin triangle.
-- Assets octopus checked on desktop and simulated phone. The full tank run was interrupted. No physical iPhone test.
+- Compared front and side sequences with Baron's Red Sea film. Run node tools/check_octo.mjs and node tools/check_octo_contacts.mjs for crawling. Add --swim to the second command for timing, attachment of all eight arm bases and repeated landings. The 80-second viewer test recorded four landings and no deep overlaps in sampled arm curves. This does not test every skin triangle.
+- Assets octopus checked on desktop and simulated phone. The full tank suite was not rerun for this viewer change. No physical iPhone test.
 - 2026-12-30: first plain-HTML copy of all three pages, the same versions the owner was using that day. All three open without errors at computer and phone size (simulated phone, not a real iPhone).
 - The owner's earlier private pages are separate copies. Changes here do not reach them.
 
