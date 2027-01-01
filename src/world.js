@@ -2004,7 +2004,7 @@ export class World {
           P[type + k + '_s'] = dummy; PHOTO[type + k + '_s'] = shadowOnly;
           grownLoads.push((one6 || new GLTFLoader().loadAsync(`models/coral/elk5_${k}.glb`).catch(() => new GLTFLoader().loadAsync(`models/coral/elk5_${k}.wasm`)))   /* elk5 = elk2 with cut ends rounded (tools/round_tips.py) and thin spikes taken off (tools/cut_spikes.py), v251 */.then((g) => {
             let gm = null; g.scene.traverse((o) => { if (o.isMesh && !gm) gm = o; }); const geo = gm.geometry; geo.computeBoundingSphere();
-            if (ELK6) { for (const suf of ['', '_m', '_f', '_s']) if (this.meshes[type + k + suf]) this.meshes[type + k + suf].geometry = geo; return; }   // its own foot is part of the model
+            if (ELK6) { for (const suf of ['', '_m', '_f', '_s']) if (this.meshes[type + k + suf]) { this.meshes[type + k + suf].geometry = geo; this.meshes[type + k + suf].name = type + k + suf; } return; }   /* named since 2027-01-01: without a name src/phlod.js gave it its roughest shape and the base turned into smeared stripes */   // its own foot is part of the model
             if (geo.attributes.uv && ELK_UV && ELK_UV[k]) { const U = geo.attributes.uv, f = 1 / (ELK_UV[k] * ELK_TILE); for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * f, U.getY(i) * f); U.needsUpdate = true; }   // same cup size on every colony
             const geoF = ELK_FOOT > 0 ? elkFoot(geo) : geo; geoF.computeBoundingSphere();
             for (const suf of ['', '_m', '_f', '_s']) if (this.meshes[type + k + suf]) this.meshes[type + k + suf].geometry = geoF;
@@ -2184,7 +2184,8 @@ export class World {
     }
     // NO SLITS (2026-12-31, owner: 'some seams appeared near the edges of the sand'): a fine tile (80 steps) beside a coarse one (40) had points between the coarse one's points, higher or lower than its straight edge: thin blue slits.
     // Every second point along the border of a fine tile now lies on the straight line between its neighbours, so all borders are the same line
-    if (SEG === 80) for (let q = 1; q < SEG; q += 2) for (const [k, d] of [[q, 1], [SEG * n + q, 1], [q * n, n], [q * n + SEG, n]]) { pos[k * 3 + 1] = (pos[(k - d) * 3 + 1] + pos[(k + d) * 3 + 1]) / 2; for (let c = 0; c < 3; c++) nrm[k * 3 + c] = (nrm[(k - d) * 3 + c] + nrm[(k + d) * 3 + c]) / 2; }
+    // 2027-01-01 (owner: 'seam is still visible in distant sand'): a point ON a line still rounds to a pixel beside it, so blue dashes stayed. Now each odd border point sits exactly on its even neighbour: both tiles use the very same points, nothing can open
+    if (SEG === 80) for (let q = 1; q < SEG; q += 2) for (const [k, d] of [[q, 1], [SEG * n + q, 1], [q * n, n], [q * n + SEG, n]]) { const e = k - d; for (const [A, w] of [[pos, 3], [nrm, 3], [uv, 2], [col, 3]]) for (let c = 0; c < w; c++) A[k * w + c] = A[e * w + c]; }
     for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, this.sandMat); m.receiveShadow = true; if (FAR) m.renderOrder = 3;   /* after the reef: sand hidden behind rock and coral is not painted. main.js sets this once at the start; tiles built later missed it (2026-12-29) */ this.scene.add(m); return m;

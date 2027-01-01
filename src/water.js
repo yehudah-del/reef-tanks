@@ -99,6 +99,9 @@ ${PHONE && !/[?&]fasthex=0/.test(typeof location !== 'undefined' ? location.sear
   return hxS_(t, uv, dx, dy, b + vec2(s, s)) * w.x + hxS_(t, uv, dx, dy, b + vec2(s, 1.0 - s)) * w.y + hxS_(t, uv, dx, dy, b + vec2(1.0 - s, s)) * w.z;
 }`;
 // THE WRECK's own water (owner 2026-12-27: 'make the lighting like the Gemini image'): colours read off ref/pics/wreck/side.png. Text only goes into the shaders on that page: Reef Room 2's stay letter for letter the same.
+// THE ROUND OF MOODS, one table for both tanks (2027-01-01): [second, green, gold, night, moon]; between two rows everything eases
+export const DAY = [[0, 0, 0, 0, 0], [45, 0, 0, 0, 0], [75, 1, 0, 0, 0], [195, 1, 0, 0, 0], [225, 0, 1, 0, 0], [275, 0, 1, 0, 0], [310, 0, 0, 1, 1], [360, 0, 0, 1, 1], [385, 0, 0, 1, 0], [440, 0, 0, 1, 0], [475, 0, 0, 0, 0]];
+export const moodAt = (s) => { let i = 1; while (i < DAY.length - 1 && DAY[i][0] < s) i++; const a = DAY[i - 1], b = DAY[i], x = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))), e = x * x * (3 - 2 * x); return [1, 2, 3, 4].map((k) => a[k] + (b[k] - a[k]) * e); };
 const WK = typeof window !== 'undefined' && !!window.WRECK, DV = WK && !!window.DIVE && !/[?&]veil=1/.test(location.search), HU = DV ? ((new URLSearchParams(location.search)).get('hull') || '0.75,0.62,0.09,0.55').split(',').map(Number) : null;   // HU: light in the hull = through the deck, through the side, base, share of haze taken off the dark.   // DV = The Reef Wreck: clear water, full colour (owner 2026-12-27: 'blurry, washed out lighting'); ?veil=1 = the Wreck's look
 // sceneLight() only multiplies and changes softly over decimetres, so where shapes are fine enough it is worked out per corner, not per point: phones (inside vVA) and the Wreck's ship and corals (vSL, with the water's own absorption)
 const SCENE_GLSL = `uniform vec4 uKey;
@@ -163,17 +166,17 @@ vec3 nightLight(vec3 c, float up, float fl, float k) {
 }
 ${SCENE_GLSL}
 vec3 waterColor(vec3 d) {
-${DV ? '  vec3 ship_;\n' : ''}${WK ? `  { vec3 h_ = vec3(0.0010, 0.076, 0.270), m_ = vec3(0.008, 0.170, 0.450), t_ = vec3(0.085, 0.330, 0.530), z_ = vec3(0.34, 0.66, 0.80); float y_ = d.y;
-    ${DV ? 'ship_ =' : 'return'} y_ < 0.0 ? mix(h_, vec3(0.012, 0.140, 0.260), smoothstep(0.0, -0.35, y_)) : y_ < 0.26 ? mix(h_, m_, smoothstep(0.0, 0.26, y_)) : y_ < 0.5 ? mix(m_, t_, smoothstep(0.26, 0.5, y_)) : mix(t_, z_, smoothstep(0.5, 0.95, y_)); }
-` : ''}  vec3 deep = vec3(0.0009, 0.0045, 0.040);
+${WK ? '  vec3 ship_;\n' : ''}${WK ? `  { vec3 h_ = vec3(0.0010, 0.076, 0.270), m_ = vec3(0.008, 0.170, 0.450), t_ = vec3(0.085, 0.330, 0.530), z_ = vec3(0.34, 0.66, 0.80); float y_ = d.y;
+    ship_ = y_ < 0.0 ? mix(h_, vec3(0.012, 0.140, 0.260), smoothstep(0.0, -0.35, y_)) : y_ < 0.26 ? mix(h_, m_, smoothstep(0.0, 0.26, y_)) : y_ < 0.5 ? mix(m_, t_, smoothstep(0.26, 0.5, y_)) : mix(t_, z_, smoothstep(0.5, 0.95, y_)); }
+${DV ? '' : '  if (uMood.x <= 0.0 && uNight <= 0.0 && uGreen <= 0.4201) return ship_;   // the blue stage: the approved water, unchanged\n'}` : ''}  vec3 deep = vec3(0.0009, 0.0045, 0.040);
   // GREEN stage MEASURED from the owner's recording of the video (2026-11-24, median over 6 s, fish gone; same sRGB -> linear / 1.12 rule):
   // reef line (70,136,133) teal green, mid (93,157,193), top (113,172,243) light blue
   vec3 hor  = mix(vec3(0.0025, 0.0116, 0.106), vec3(0.0546, 0.2196, 0.2098), uGreen);
   vec3 a20  = mix(vec3(0.0050, 0.0306, 0.550), vec3(0.1470, 0.3680, 0.8000), uGreen);   // (our frame's top is ~20 deg up = this stop: the recording's top colour lands there)
   vec3 up   = mix(vec3(0.0110, 0.0560, 0.800), vec3(0.2000, 0.4500, 0.9000), uGreen);
-  ${LIGHT43 ? 'hor = mix(vec3(0.0022, 0.0122, 0.092), vec3(0.030, 0.140, 0.148), uGreen); a20 = mix(vec3(0.0048, 0.0350, 0.450), vec3(0.085, 0.275, 0.480), uGreen); up = mix(vec3(0.0130, 0.0740, 0.660), vec3(0.155, 0.400, 0.690), uGreen);' : ''}
+  ${LIGHT43 ? 'hor = mix(vec3(0.0022, 0.0122, 0.092), vec3(0.044, 0.184, 0.182), uGreen); a20 = mix(vec3(0.0048, 0.0350, 0.450), vec3(0.118, 0.325, 0.650), uGreen); up = mix(vec3(0.0130, 0.0740, 0.660), vec3(0.180, 0.430, 0.810), uGreen);   // 2027-01-01 (owner: "we lost the different backgrounds"): most of the way back to the recording; the light on things is untouched\n' : ''}
   vec3 c = d.y < 0.25 ? mix(hor, a20, smoothstep(-0.02, 0.25, d.y)) : mix(a20, up, smoothstep(0.25, 0.95, d.y));
-${DV ? '  c = mix(ship_, c, uGreen); hor = mix(ship_, hor, uGreen);   // The Reef Wreck: blue stage = the ship\'s own water, then Room 2\'s moods\n' : ''}  if (uMood.x > 0.001) { vec3 lo_ = vec3(0.006, 0.052, 0.088), mi_ = vec3(0.250, 0.125, 0.105), hi_ = ${LIGHT43 ? 'vec3(0.620, 0.300, 0.105)' : 'vec3(1.150, 0.470, 0.090)'}, g_ = mix(mix(lo_, mi_, smoothstep(-0.12, 0.42, d.y)), hi_, smoothstep(0.05, 0.58, d.y)); hor = mix(hor, mix(lo_, mi_, 0.126), uMood.x); c = mix(c, g_, uMood.x); }   // sunset seen from below: deep teal, dusky rose, amber (never through khaki)
+${WK ? '  float gs_ = ' + (DV ? 'uGreen' : 'clamp((uGreen - 0.42) / 0.58, 0.0, 1.0)') + '; c = mix(ship_, c, gs_); hor = mix(ship_, hor, gs_);   // The Reef Wreck: blue stage = the ship\'s own water, then Room 2\'s moods\n' : ''}  if (uMood.x > 0.001) { vec3 lo_ = vec3(0.006, 0.052, 0.088), mi_ = vec3(0.250, 0.125, 0.105), hi_ = ${LIGHT43 ? 'vec3(0.880, 0.385, 0.100)' : 'vec3(1.150, 0.470, 0.090)'}, g_ = mix(mix(lo_, mi_, smoothstep(-0.12, 0.42, d.y)), hi_, smoothstep(0.05, 0.58, d.y)); hor = mix(hor, mix(lo_, mi_, 0.126), uMood.x); c = mix(c, g_, uMood.x); }   // sunset seen from below: deep teal, dusky rose, amber (never through khaki)
   vec3 moon_ = mix(vec3(0.0010, 0.0052, 0.0170), vec3(0.0085, 0.0420, 0.1050), smoothstep(0.0, 0.55, d.y)) * uMood.y * uNight;
   return moon_ + (d.y < 0.0 ? hor : c) * (1.0 - uNight);   // owner 2026-11-18 ("still something on the horizon. no reason for this"): below the horizon the water stays the horizon colour; the old sink to navy ('deep', kept above for reference) drew a dark band between the faded floor and the sky
 }

@@ -90,6 +90,7 @@ const MODES = {
 //  TAIL SWIMMERS (goldies ...): one beat carries a fish ~0.65 of its length (Bainbridge 1958, the rule already used for the pace) -> stride; ours ran up to 9 beats a second and flipped 66 deg in one frame.
 //  WRASSES, PARROTFISH: lift-based flapping, stroke plane ~20 deg off vertical (Walker & Westneat 1997): down with the fin opening, up with it closing, not a circle -> flap < 0.
 //  ESTIMATES (no clip): sweetlips / grouper slow idle tail, travel tilt limit.   ?fishfix=0 = as before.
+const FARSTEP = typeof location === 'undefined' || new URLSearchParams(location.search).get('farstep') !== '0';
 export const FISHFIX = typeof location === 'undefined' || new URLSearchParams(location.search).get('fishfix') !== '0';
 const ANGEL = { env: 0.78, amp: 0.9, k: 1.2 }, BFLY = { env: 0.78, amp: 0.95, k: 1.2, idleBeat: 0.9, tailF: 2.4 }, WAVE = { stride: 0.65, env: 0.3, turnBend: 0.4, bendMax: 0.95, yawEase: 3.5 };
 const SWIM2 = { emperor: { ...ANGEL, amp: 1.1 }, french: ANGEL, regal: ANGEL, queenangel: ANGEL, blueface: ANGEL, flame: ANGEL, bicolor: ANGEL,
@@ -682,9 +683,14 @@ export class FishSystem {
       if (!fieldReady()) { const B = bommiePlacement(); buildRockField({ x: B.x, z: B.z, y0: B.y - 0.2, y1: BOM_TOP() + 0.7, top: bommieTop, gap: caveGap }); }
       const M = caveMouth(); if (M) { if (M.y === undefined) M.y = M.cells.reduce((a, c) => a + c[2], 0) / M.cells.length + 0.3; caveDirector(this, dt, M, (f) => startTour(this, f, M, OK(), hullR, fishFloor), CAVE_FISH); } }
     if (ALL) nearLists(this, ALL);
-    for (const g of this.groups) {
+    // OUT OF THE PICTURE = EVERY THIRD FRAME (2027-01-01, owner: 'framerate was always a smooth 60 and now it dips'): 145 fish steered 60 times a second, most of them where nobody looks. One that was outside the picture (by more than
+    // 0.4 m and its own length) moves every third frame by the three steps added up; before it can come into view it is back at every frame. Each takes its turn by its number, so the work is even. ?farstep=0 = off
+    const DT = dt, THIN = FARSTEP && !!camera; this.turn3_ = ((this.turn3_ || 0) + 1) % 3;
+    let gi_ = 0; for (const g of this.groups) { g.gi_ = gi_++;
       const sw = g.swM, sw2 = g.sw2M, mx = g.mxM, b = g.sp.beh, md = g.md, own = g.own || this.newLife && (b.style === 'cleaner' && this.newLife.station ? cleaner : b.style === 'dartfish' && this.newLife.hole ? firefish : null);
       for (const f of g.fish) {
+        let dt = DT; if (f.owed) { dt += f.owed; f.owed = 0; }
+        if (THIN && f.unseen_ && !f.fresh && !f.followed && !f.rail && dt < 0.045 && (f.i + g.gi_) % 3 !== this.turn3_) { f.owed = dt; continue; }
         const dc = Math.hypot(f.pos.x - cam.x, f.pos.z - cam.z);
         if (f.fresh) this.spawn(f, cam, camDir, true);
         else if (dc > FAR || !f.home) { f.timer -= dt; if (dc > FAR || f.timer <= 0) this.spawn(f, cam, camDir, false); }
@@ -937,14 +943,14 @@ export class FishSystem {
       const seen = g.seen || (g.seen = g.fish.slice()); if (camera) { const c = camera.position; let n1 = 1e9, n2 = 1e9; for (const f of seen) { const o = f.i * 16; f.eyeD = Math.hypot(mx[o + 12] - c.x, mx[o + 13] - c.y, mx[o + 14] - c.z); if (f.lite) n2 = Math.min(n2, f.eyeD); else n1 = Math.min(n1, f.eyeD); } seen.sort((a, b) => b.eyeD - a.eyeD); if (g.im.material.transparent) { g.im.renderOrder = 0.5 / (1 + n1) - 0.6; g.imL.renderOrder = 0.5 / (1 + n2) - 0.6; } }
       for (const f of seen) {
         const i = f.i; _sph.center.set(mx[i * 16 + 12], mx[i * 16 + 13], mx[i * 16 + 14]); _sph.radius = f.size * 1.2 + 0.05;
-        if (camera && !_fr.intersectsSphere(_sph)) continue;
+        if (camera && !_fr.intersectsSphere(_sph)) { _sph.radius += f.size + 0.4; f.unseen_ = !_fr.intersectsSphere(_sph); continue; } f.unseen_ = false;
         // (v256 also left out fish behind the rock on phones; taken out in v257 with the lionfish fault: it saved next to nothing)
         if (sk && FAR_TIER) { const sf = f.size * sk / Math.max(0.05, _sph.center.distanceTo(camera.position)); f.lite = f.lite ? sf < LITE_AT * 9 / 7 : sf < LITE_AT; } else f.lite = false;
         if (g.eyeA) this.face(g, f, dt, g.eyeA[f.lite ? 1 : 0].array, (f.lite ? kl : k) * 4);
         if (f.lite) { AL.set(mx.subarray(i * 16, i * 16 + 16), kl * 16); BL.set(sw.subarray(i * 4, i * 4 + 4), kl * 4); CL.set(sw2.subarray(i * 4, i * 4 + 4), kl * 4); kl++; continue; }
         A.set(mx.subarray(i * 16, i * 16 + 16), k * 16); B.set(sw.subarray(i * 4, i * 4 + 4), k * 4); C.set(sw2.subarray(i * 4, i * 4 + 4), k * 4); k++;
       }
-      g.im.count = k; g.imL.count = kl;
+      g.im.count = k; g.imL.count = kl; if (g.warm_ === undefined) g.warm_ = 0; if (g.warm_ < 240) g.warm_++; else if (FARSTEP) { g.im.layers.mask = k ? 1 : 0; g.imL.visible = kl > 0; }   // (layers for the full one: the light one hangs under it) nobody of this kind in view = not handed to the card at all (an empty one still cost its whole set-up); the first seconds as before, so its picture and shader are ready early
       if (k) { g.im.instanceMatrix.needsUpdate = true; g.swim.needsUpdate = true; g.swim2.needsUpdate = true; }   // nothing in view = nothing sent (2026-12-22, phone framerate)
       if (g.eyeA) for (const a of g.eyeA) a.needsUpdate = true;
       if (kl) { g.imL.instanceMatrix.needsUpdate = true; g.swimL.needsUpdate = true; g.swim2L.needsUpdate = true; }

@@ -3,7 +3,7 @@ import { cleanBar } from './ui.js'; import { visits } from './visits.js'; import
 import { feed, yawn } from './mouth.js';   // one-fish page: Bite and Yawn buttons
 import { softFocus } from './softfocus.js';
 import { evenClock, steadyRate, sharpPace } from './relaxviews.js';   // motion that stays even when frames do not
-import { U, bakeCaustics, makeDome, makeMotes, makeRays, makeFinish, underwater } from './water.js';
+import { U, DAY, moodAt, bakeCaustics, makeDome, makeMotes, makeRays, makeFinish, underwater } from './water.js';
 import { REEF, V2, RF } from './reefdesign.js';
 import { FAR, buildFarReef } from './farreef.js';
 import { initSound } from './sound.js';
@@ -42,8 +42,6 @@ scene.add(camera);
 // adjust slowly from the blue to absolute pitch black and back again"): the water, its fog, the surface and the light shafts go to black
 // and back once per NIGHT_P s (180 s = one turn of the drift camera); the reef keeps its light. ?night=<seconds>, ?night=0 off.
 let NIGHT_HOLD = Q.has('nighthold') ? +Q.get('nighthold') : null; window.setNight = (v) => { NIGHT_HOLD = v; };   // tests: hold one stage
-const DAY = [[0, 0, 0, 0, 0], [45, 0, 0, 0, 0], [75, 1, 0, 0, 0], [195, 1, 0, 0, 0], [225, 0, 1, 0, 0], [275, 0, 1, 0, 0], [310, 0, 0, 1, 1], [360, 0, 0, 1, 1], [385, 0, 0, 1, 0], [440, 0, 0, 1, 0], [475, 0, 0, 0, 0]];
-const moodAt = (s) => { let i = 1; while (i < DAY.length - 1 && DAY[i][0] < s) i++; const a = DAY[i - 1], b = DAY[i], x = Math.max(0, Math.min(1, (s - a[0]) / (b[0] - a[0]))), e = x * x * (3 - 2 * x); return [1, 2, 3, 4].map((k) => a[k] + (b[k] - a[k]) * e); };
 let MOOD_HOLD = null; window.setMood = (o) => { MOOD_HOLD = o ? [o.green || 0, o.gold || 0, o.night || 0, o.moon || 0] : null; };   // tests: hold one mood
 const NIGHT_P = +(Q.get('night') ?? 475);   // 2026-11-24: blue -> green -> black -> blue, 80 s a change (was blue <-> black in 180 s)
 const hemi = new THREE.HemisphereLight(0x9cc4ff, 0x1c3566, 1.05); scene.add(hemi);
