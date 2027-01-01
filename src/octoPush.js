@@ -258,7 +258,10 @@ export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
       const len=Math.sqrt(Math.max(length*length*.36,length*length-dy*dy));
       if(init) {
         const q=Math.max(0,(j-3)*5/16), k=Math.min(4,Math.floor(q));
-        const angle=yaw+start[a.i][k]+(q-k)*(start[a.i][k+1]-start[a.i][k]);
+        // Redirect the free lengths with the approach, keeping each
+        // span's length. This same chain takes over the next crawl.
+        const sweep=(origin?.bank||0)*ease(j/13)*(.22+.15*Math.cos(spread[a.i]));
+        const angle=yaw+sweep+start[a.i][k]+(q-k)*(start[a.i][k+1]-start[a.i][k]);
         p.x=b.x-len*Math.cos(angle); p.z=b.z+len*Math.sin(angle);
         continue;
       }

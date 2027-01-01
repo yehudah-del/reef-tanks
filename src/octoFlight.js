@@ -16,6 +16,9 @@ function crossing(f,trip) {
   const distance=Math.hypot(x,z)+1.32;
   const end={x:x+distance*Math.cos(bearing),z:z-distance*Math.sin(bearing),
     yaw:yaw+wrap(bearing-yaw)+.32*Math.cos(1.7*trip)};
+  // The inside arm group folds into the turn. On the outside,
+  // the water trails the arm tips farther across the landing site.
+  end.bank=Math.sin(bearing-end.yaw)*2.2+.29*Math.sin(yaw-end.yaw);
   const jets=[.34,1.36,2.25,3.43,4.44];
   const power=[.93,1,.88,.95,.61];
   return {time:0,start:{x,z,yaw},end,ground:f.pos.clone(),jets,power,wave:new Float32Array(20),

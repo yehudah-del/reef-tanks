@@ -15,6 +15,11 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
   void arm(int a, float t, out vec3 C, out vec3 T, out vec3 D_, out vec3 S_) { float k = t * 19.0, i = min(floor(k), 18.0), f = k - i; int j = int(i); vec3 p1 = cN(a, j), p2 = cN(a, j + 1), p0 = j == 0 ? 2.0 * p1 - p2 : cN(a, j - 1), p3 = j == 18 ? 2.0 * p2 - p1 : cN(a, j + 2), m1 = (p2 - p0) * 0.5, m2 = (p3 - p1) * 0.5; float f2 = f * f, f3 = f2 * f;
     C = (2.0 * f3 - 3.0 * f2 + 1.0) * p1 + (f3 - 2.0 * f2 + f) * m1 + (3.0 * f2 - 2.0 * f3) * p2 + (f3 - f2) * m2; T = normalize((6.0 * f2 - 6.0 * f) * (p1 - p2) + (3.0 * f2 - 4.0 * f + 1.0) * m1 + (3.0 * f2 - 2.0 * f) * m2 + vec3(1e-6, 0.0, 0.0));
     vec3 d = mix(texelFetch(uN, ivec2(j, a * 2 + 1), 0).xyz, texelFetch(uN, ivec2(j + 1, a * 2 + 1), 0).xyz, f); D_ = normalize(d - T * dot(d, T)); S_ = cross(T, D_); }
+  float fullness(int a, float t) {
+    float u = t*19.0;
+    int j = min(18,int(u));
+    return mix(texelFetch(uN,ivec2(j,a*2),0).w,texelFetch(uN,ivec2(j+1,a*2),0).w,u-float(j));
+  }
   vec3 oz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.y * c + p.x * s, p.z); }`,
   body: `int pt_ = int(aK.x * 8.0 + 0.5); vEr = 0.0; vSt = 0.0; vCover = 0.0; float gb = clamp(-uB.x / 1.5, 0.0, 1.0);
   if (pt_ <= 1) {
@@ -33,7 +38,13 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
   else { int a = int(aK.z * 8.0 + 0.5); vec3 C, T, Q, X; float t = aK.y;
     // Let the membrane meet the first free bend. The slender arms
     // beyond it must slide independently on tight turns.
-    if (pt_ >= 5) { t *= mix(1.0,0.69,uCrown); vX = 0.1 - 0.6*t; }
+    if (pt_ >= 5) {
+      // Let the web open over the first free bend during braking.
+      // Gather it again before the independent grips move apart.
+      float fan = clamp((uW2-.065)/.11,0.,1.);
+      t *= mix(1.0,.69+.145*fan,uCrown);
+      vX = 0.1 - 0.6*t;
+    }
     arm(a, t, C, T, Q, X); float rs = mix(uC2.w + 0.04 - 0.30 * smoothstep(1.22, 1.31, uC2.w), uC2.w, smoothstep(0.02, 0.24, t));
     // Give web and arms the same broad shoulder, down to the first bend.
     rs *= 1.0 + uCrown * (0.17 + 0.19*(1.0-smoothstep(0.04,0.32,t)));
@@ -41,7 +52,7 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
       float u = t*19.0;
       int j = min(18,int(u));
       vCover = mix(texelFetch(uN,ivec2(j,a*2+1),0).w,texelFetch(uN,ivec2(j+1,a*2+1),0).w,u-float(j));
-      rs *= mix(texelFetch(uN,ivec2(j,a*2),0).w,texelFetch(uN,ivec2(j+1,a*2),0).w,u-float(j));
+      rs *= fullness(a,t);
       // Shade the sucker cups under the arm and the crease along
       // the inside of each shoulder. The top stays in open light.
       float underside=1.0-smoothstep(-.013,.002,P_.y);
@@ -57,14 +68,18 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
         arm(a,reach,C,T,Q,X);
         arm(a == 7 ? 0 : a+1,reach,C2,T2,Q2,X2);
       }
-      float u = P_.x, h = mix(0.039, 0.0235, smoothstep(0.0, 0.3, t)) * rs; vec3 A = C + Q * h * 0.40 - X * h * 0.74, B = C2 + Q2 * h * 0.40 + X2 * h * 0.74, W = B - A, n = normalize(mix(Q, Q2, u) + 1e-4); float l = length(W) + 1e-5, H = l * (uB2 - 0.14*slack) * smoothstep(0.0, 0.12, t) * (0.6 + 0.4 * P_.z); W /= l; n = normalize(n - W * dot(n, W)); P_ = A + W * l * u + n * (H * 4.0 * u * (1.0 - u) + (pt_ == 5 ? 0.0012 : -0.0012) - 0.010 * (1.0 - smoothstep(0.0, 0.075, t)) - (pt_ == 6 ? 0.014 * (1.0 - smoothstep(0.02, 0.16, t)) : 0.0)); n = normalize(n - W * (H * 4.0 * (1.0 - 2.0 * u) / l)); N_ = pt_ == 5 ? n : -n; if (pt_ == 6) vEr = -1.0; } }
+      float u = P_.x, h = mix(0.039, 0.0235, smoothstep(0.0, 0.3, t)) * rs;
+      // The two edges are embedded in their own changing arm widths.
+      vec3 A = C + (Q*.40 - X*.74)*h*mix(1.,fullness(a,reach),uCrown);
+      vec3 B = C2 + (Q2*.40 + X2*.74)*h*mix(1.,fullness(a == 7 ? 0 : a+1,reach),uCrown);
+      vec3 W = B - A, n = normalize(mix(Q, Q2, u) + 1e-4); float l = length(W) + 1e-5, H = l * (uW2 - 0.14*slack) * smoothstep(0.0, 0.12, t) * (0.6 + 0.4 * P_.z); W /= l; n = normalize(n - W * dot(n, W)); P_ = A + W * l * u + n * (H * 4.0 * u * (1.0 - u) + (pt_ == 5 ? 0.0012 : -0.0012) - 0.010 * (1.0 - smoothstep(0.0, 0.075, t)) - (pt_ == 6 ? 0.014 * (1.0 - smoothstep(0.02, 0.16, t)) : 0.0)); n = normalize(n - W * (H * 4.0 * (1.0 - 2.0 * u) / l)); N_ = pt_ == 5 ? n : -n; if (pt_ == 6) vEr = -1.0; } }
   if(pt_<=3) {
     // The eyes, funnel and papillae must follow the same mantle.
     float rise=smoothstep(.206,.36,position.x);
     P_+=uRest*(.57+.43*rise);
     N_.x-=dot(N_,uRest)*.43*6.0*rise*(1.0-rise)/.154;
     N_=normalize(N_);
-  }`.replace('uB2', 'uW2') };
+  }` };
 octoGL.head = octoGL.head.replace('uniform vec4 uB, uC2;', 'uniform vec4 uB, uC2; uniform float uW2;');
 // colour: x blanched white, y dark red of swimming, z sandy mottle, w clock of the dark cloud that runs down it while it hunts
 export const octoFR = ['uniform vec4 uCo; uniform float uCl, uSt; varying float vEr, vSt, vCover;', `{ float e = 1.0 - smoothstep(0.29, 0.34, vG); vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.30, 0.55, 0.15)); vec3 pale = vec3(0.72, 0.73, 0.70) * (0.52 + 2.3 * l) + (c - l) * 0.20, dark = vec3(l) * vec3(0.95, 0.42, 0.36) + c * vec3(0.42, 0.24, 0.22), sand = vec3(l * 1.55) * vec3(1.0, 0.80, 0.58) + c * 0.30 + vec3(0.035, 0.026, 0.016);
@@ -111,7 +126,7 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
   if (f.capture?.arms) {
     const b=f.capture.flight, packed=b?.packed||0, fan=b?.fan||0;
     // Pigment clears gradually. Keep the texture through the pale phase.
-    U.uCo.value.set(.24*fan,.18+.48*packed,.30-.23*packed,0);
+    U.uCo.value.set(.13*fan,.18+.48*packed,.30-.23*packed,0);
     U.uW2.value=.065+.11*fan-.14*packed;
     U.uC2.value.y+=.055*Math.sin(2.8*f.w+.6)*f.g;
     // Soft mantle follows a turn after the eye line has moved.
@@ -218,8 +233,9 @@ function stream(f,b,s,h,dt,rs) {
   const dx=(f.pos.x-b.end.x)*drift, dz=(f.pos.z-b.end.z)*drift;
   for(let i=0;i<NA;i++) {
     const cp=Math.cos(PH[i]), sp=Math.sin(PH[i]);
-    const reach=L*(.166+.08*(1-cp)*.5+.044*sp+.07*OF[i]);
-    const ready=5.81+opening[i];
+    const bank=b.end.bank*sp;
+    const reach=L*(.166+.08*(1-cp)*.5+.044*sp+.07*OF[i]+.035*bank);
+    const ready=5.81+opening[i]-.17*bank;
     const phase=i*2.46+b.start.yaw;
     const delay=release[i]*.73;
     // Bend the slender end back along a circular arc. Keep its
@@ -248,9 +264,12 @@ function stream(f,b,s,h,dt,rs) {
         back+=reachPerRing*(1-Math.cos(angle));
         curl+=reachPerRing*Math.sin(angle);
       }
-      const flex=trail*(.038*Math.sin(2.4*time-3*t)+.045*pulse);
+      // The pressure front straightens the bundle from the roots.
+      // On refill the water pulls the free end down again.
+      const wake=b.packed*(pulse-b.wave[Math.max(0,j-7)]);
+      const flex=trail*(.029*Math.sin(2.4*time-3*t)+.046*pulse+.056*wake);
       const drop=trail*(.088+.02*Math.sin(1.9*time-2*t)) - flex;
-      const side=trail*(b.drag+.042*Math.sin(1.9*time-2.6*t));
+      const side=trail*(b.drag+.034*Math.sin(1.9*time-2.6*t)+.027*wake);
       A.set(XC+.027-PIV-run*(1-.27*flare*flare)+back,
         CY[0]+.003+cp*radius*(1-.31*b.packed)-drop-curl*(.62+.28*cp),
         sp*(radius*(1+.34*b.packed)+.024*tip*b.packed-.33*curl)+side+tip*.016*Math.sin(phase+time*2.1));
@@ -415,6 +434,7 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
   else if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
   f.U.uRest.value.set(0,0,0);
   if(crown) {
+    shareLoad(f,s,h,dt);
     supportMantle(f,s,h,dt);
     // Ease the neck into the displaced shoulders AFTER the contact
     // solve. Never move a ring that can bear on another free arm.
@@ -449,8 +469,18 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
           // lies along the arm. Use the previous material direction.
           prevBack.fromArray(s.d,n);
           prevBack.addScaledVector(T,-prevBack.dot(T)).normalize();
+          // Once the arm has spread on sand, the pads resist rolling.
+          // Keep their own orientation when a bend in the web passes
+          // through vertical. Otherwise a full twist can run down a
+          // stationary arm. Ease this constraint off on a steep curl.
+          const pad=g*S(2,6,j)*S(.94,.55,Math.abs(T.y));
           const change=Math.atan2(spin.crossVectors(prevBack,dd).dot(T),prevBack.dot(dd));
-          dd.applyAxisAngle(T,cl(change,-dt*9,dt*9)-change);
+          let roll=cl(change,-dt*9,dt*9);
+          if(pad>0) {
+            const level=Math.atan2(spin.crossVectors(T,prevBack).y,prevBack.y);
+            roll=mix(roll,cl(level,-dt*5,dt*5),.94*pad);
+          }
+          dd.applyAxisAngle(T,roll-change);
         }
         dd.toArray(s.d,n);
       } else {
@@ -464,8 +494,70 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       const length = Math.hypot(c[a1]-c[a0],c[a1+1]-c[a0+1],c[a1+2]-c[a0+2]);
       const ratio = (a1-a0)/3 * L0*LA[i]*L/(NN-1) / Math.max(.001,length);
       D_[k+3] = mix(1,cl(Math.sqrt(ratio),.85,1.16),g*S(2,7,j));
+      if(crown && j<5) D_[k+3]*=1+.14*s.web[i].pressure*S(0,2,j)*S(5,3,j);
       A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; D_[k2 + 3] = crown ? g*Math.max(s.contact.cover[i*NN+j],s.shade[i*NN+j]) : 0; } }
   s.fresh = false; s.h = h; f.U.uN.value.needsUpdate = true; }
+
+// The first five sections form a common muscular web. A shortened
+// arm bunches against its neighbours. As it braces, their side of
+// the web takes weight. The heavier mantle follows with a delay.
+// All distances below are fractions of body scale, in world axes.
+function shareLoad(f,s,h,dt) {
+  const {arms,flight:b}=f.capture, L=f.K.len, c=s.c;
+  const web=s.web??=Array.from({length:NA},()=>({
+    drive:0,pressure:0,rate:0,x:0,z:0,rise:0
+  }));
+  const body=s.carry??=new V3();
+  const ground=b ? 1-b.air : 1;
+  let x=0,z=0,total=0;
+  for(let i=0;i<NA;i++) {
+    const a=arms[i], w=web[i], n=3*(NN*i+8);
+    const dx=c[n]-f.pos.x, dz=c[n+2]-f.pos.z;
+    const r=Math.max(.08*L,Math.hypot(dx,dz));
+    const short=cl((1-a.contraction)/.36,-1,1)*ground;
+    const brace=a.pins.length/3*ground;
+    const thrust=Math.min(1,a.force/1.4)*ground;
+    // Measure the actual arch, including another arm lifting this one.
+    const lift=S(.025,.115,(c[n+1]-h.ground(c[n],c[n+2]))/L)*ground;
+    // When descending, the first pads to stop carry the initial load.
+    const seat=b?.arriving && b.grips[NN*i+13] ? b.fan : 0;
+    w.drive=.73*short+.33*thrust+.43*lift+.65*seat;
+    const k=1-Math.exp(-dt*9);
+    w.x+=k*(dx/r-w.x);
+    w.z+=k*(dz/r-w.z);
+    w.rise+=k*(lift-w.rise);
+    const weight=.7*brace*(1+short)-1.52*thrust+.7*seat;
+    x+=weight*dx/r; z+=weight*dz/r; total+=Math.abs(weight);
+  }
+  // Coupled damped springs. Take all force samples before moving
+  // any shoulder, so pressure can travel both ways around the ring.
+  const steps=Math.max(1,Math.ceil(dt*90)), d=dt/steps;
+  for(let n=0;n<steps;n++) {
+    for(let i=0;i<NA;i++) {
+      const w=web[i], p=w.pressure;
+      const tension=web[(i+NA-1)%NA].pressure+web[(i+1)%NA].pressure-2*p;
+      w.rate+=d*(102*(w.drive-p)+57*tension-17*w.rate);
+    }
+    for(const w of web) w.pressure+=d*w.rate;
+  }
+  const scale=.059/Math.max(1.28,total);
+  const follow=1-Math.exp(-dt*5.4);
+  // The jet acts at the mantle. The web and tips trail it through
+  // the stroke and catch up during refill.
+  const jet=b ? .042*b.air*(b.wave[0]-b.wave[8]) : 0;
+  body.x+=follow*(scale*x+jet*Math.cos(f.yaw)-body.x);
+  body.z+=follow*(scale*z-jet*Math.sin(f.yaw)-body.z);
+  for(let i=0;i<NA;i++) {
+    const w=web[i], arch=.034*w.pressure+.017*w.rise;
+    for(let j=0;j<5;j++) {
+      const n=3*(i*NN+j), t=j/5, bow=4*t*(1-t), blend=.57*(1-S(1,5,j));
+      const reach=-.032*w.pressure*bow;
+      c[n]+=L*(body.x*blend+w.x*reach);
+      c[n+1]+=L*bow*Math.max(0,arch);
+      c[n+2]+=L*(body.z*blend+w.z*reach);
+    }
+  }
+}
 
 // Cross sections of the soft mantle, measured from the body mesh.
 // Reproduce its bend here so the arms can support the actual belly
@@ -485,6 +577,7 @@ function supportMantle(f,s,h,dt) {
     const dy=belly[i+1]*1.095*size+.012, co=Math.cos(angle),sn=Math.sin(angle);
     A.set(pivot-PIV+co*dx-sn*dy,-.012+sn*dx+co*dy,bend.w*.075*S(.235,.43,x));
     A.multiplyScalar(L).applyQuaternion(q).add(f.pos);
+    A.addScaledVector(s.carry,L*(.57+.43*S(.206,.36,x)));
     const radius=belly[i+2]*1.095*size*L;
     let above=h.ground(A.x,A.z)+radius-A.y;
     for(let j=5;j<bodies;j++) {
@@ -505,7 +598,7 @@ function supportMantle(f,s,h,dt) {
   const target=Math.min(.204*L,rise)*S(.06,.78,f.g);
   const was=s.rise??target;
   s.rise=was+(target-was)*(1-Math.exp(-dt/(target>was?.052:.20)));
-  U.uRest.value.set(0,s.rise/L,0).applyQuaternion(qi);
+  U.uRest.value.set(s.carry.x,s.rise/L,s.carry.z).applyQuaternion(qi);
   for(let a=0;a<NA;a++) for(let j=0;j<5;j++)
     c[(a*NN+j)*3+1]+=.57*s.rise*(1-S(1,5,j));
 }
@@ -647,7 +740,19 @@ function contacts(s,scale,dt,motion,h) {
       const gap=mix(radius[i],radius[i+1],u)+mix(radius[k],radius[k+1],v);
       if(d2>=gap*gap) continue;
       const d=Math.sqrt(d2);
-      const a0=free[i]*(1-u),a1=free[i+1]*u,b0=free[k]*(1-v),b1=free[k+1]*v;
+      let a0=free[i]*(1-u),a1=free[i+1]*u,b0=free[k]*(1-v),b1=free[k+1]*v;
+      // A settling pad normally reserves its strip of sand. If the
+      // strip is already occupied, yield to the grip that got there
+      // first. The new pad can still arch and move before it sticks.
+      if(reserve && a0+a1+b0+b1<.25) {
+        if(!a0 && !a1) {
+          if(b0) b0=1-v;
+          if(b1) b1=v;
+        } else if(!b0 && !b1) {
+          if(a0) a0=1-u;
+          if(a1) a1=u;
+        }
+      }
       const inv=a0*(1-u)+a1*u+b0*(1-v)+b1*v;
       if(inv<1e-5) continue;
       const travel=pass<10 ? .005*scale : Math.max(dt,.024)*.23;
@@ -681,6 +786,23 @@ function contacts(s,scale,dt,motion,h) {
   supportArms(data,c,count,dt);
   // An arch can press the inside of a curl back against itself.
   resistFolds(data,c,scale,.80,.82);
+  // Two loose ends can meet again after the arch relaxes, especially
+  // on a short frame step. Share the residual compression only beyond
+  // the grips. Preserve the order above and below at a crossing.
+  for(let a=0;a<NA-1;a++) for(let i=a*NN+11;i<(a+1)*NN;i++) {
+    for(let k=(a+1)*NN+11;k<bodies;k++) {
+      if(k%NN<11) continue;
+      const n=3*i, m=3*k, gap=.92*(radius[i]+radius[k]);
+      const x=c[n]-c[m], y=c[n+1]-c[m+1], z=c[n+2]-c[m+2];
+      const d2=x*x+y*y+z*z;
+      if(d2>=gap*gap) continue;
+      const dist=Math.sqrt(d2+1e-12), w=.45*(gap-dist)/dist;
+      c[n]+=x*w; c[n+2]+=z*w;
+      c[m]-=x*w; c[m+2]-=z*w;
+      if(y>0) c[n+1]+=2*y*w;
+      else c[m+1]-=2*y*w;
+    }
+  }
   // Darken the lower surface only. A crossing can look fused even
   // with physical clearance if the two skins receive identical light.
   const {cover}=data;

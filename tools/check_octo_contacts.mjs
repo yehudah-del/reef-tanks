@@ -24,6 +24,8 @@ try {
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
     let rootFlip=0, folded=0, bellyDepth=0;
+    let shift=0, variation=0, previousReach;
+    const loaded=new Set();
     let rootRadius=0, duration=0, landingSlip=0;
     // Compare actual path length along each arm, independent of
     // foreshortening in the camera or folding at the tip.
@@ -48,6 +50,27 @@ try {
       airborne=flying;
       high=Math.max(high,f.pos.y-BIGS.gnd(f.pos.x,f.pos.z));
       const c=f.arm.c, tex=f.U.uN.value.image.data;
+      // Test the displacement sent to the skin, in floor axes.
+      // A vertical clearance lift alone cannot count as weight transfer.
+      if(!flying) {
+        const offset=f.U.uRest.value.clone().applyQuaternion(f.m.quaternion);
+        for(const arm of f.capture.arms) if(arm.force>.15) {
+          const travel=f.K.len*Math.hypot(offset.x,offset.z);
+          shift=Math.max(shift,travel);
+          if(travel>.008) loaded.add(arm.i);
+        }
+      }
+      // Compare footprints in the animal's own frame. Turning an
+      // identical pose to a new compass heading would score zero.
+      if(flying && f.capture.flight.time>7.5 && previousReach?.trip!==flights) {
+        const reach=[];
+        for(let i=0;i<8;i++) {
+          const n=60*i+57, dx=c[n]-f.pos.x, dz=c[n+2]-f.pos.z;
+          reach.push(dx*Math.cos(f.yaw)-dz*Math.sin(f.yaw),dx*Math.sin(f.yaw)+dz*Math.cos(f.yaw));
+        }
+        if(previousReach) variation=Math.max(variation,Math.hypot(...reach.map((v,k)=>v-previousReach.reach[k]))/Math.sqrt(8));
+        previousReach={trip:flights,reach};
+      }
       if(!tex.every(Number.isFinite)) throw Error('invalid arm at frame '+frame);
       // The inner edge of the web stays inside the head in model
       // space, including the frames when the tips first touch sand.
@@ -108,6 +131,8 @@ try {
       for(const arm of f.capture.arms) {
         const a=arm.i, row=rows[a];
         if(!flying) arm.pins.forEach((pin,k)=>{
+          const back=new ten.THREE.Vector3().fromArray(tex,a*160+80+4*(8+k)).applyQuaternion(f.m.quaternion);
+          if(back.y<0) throw Error('gripping suckers rolled upward at frame '+frame);
           const n=(20*a+8+k)*3;
           slip=Math.max(slip,Math.hypot(c[n]-pin.x,c[n+2]-pin.z));
           held++;
@@ -174,9 +199,11 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {rootFlip,folded,bellyDepth,flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {shift,variation,loaded:loaded.size,rootFlip,folded,bellyDepth,flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
+  assert(result.loaded>=2 && result.shift<.05,'missing or excessive weight transfer');
+  if(swim) assert(result.variation>.02,'repeated identical landing footprint');
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
   if(swim) assert(result.openingChange>0 && result.openingChange<.13,'arms telescoping while opening');
   assert(result.landingSlip<.001,'sliding on touchdown');
