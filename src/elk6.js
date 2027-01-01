@@ -7,7 +7,7 @@ const SQ = new URLSearchParams(typeof location !== 'undefined' ? location.search
 export function elk6Material({ fill = 0.3, tint = [1, 1, 1] } = {}) {
   const tl = new THREE.TextureLoader(), mk = (u, srgb) => { const t = tl.load(u); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const NS = +(SQ.get('elkn') || 1), FILL = +(SQ.get('elkfill') || fill), K = SQ.get('elkcol') ? SQ.get('elkcol').split(',').map(Number) : tint;
-  const mat = underwater(new THREE.MeshStandardMaterial({ vertexColors: true, map: mk('models/coral/elk6.png', true), normalMap: mk('models/coral/elk6_n.png'), normalScale: new THREE.Vector2(NS, NS), roughness: 0.9, metalness: 0, color: new THREE.Color(K[0], K[1], K[2]) }), { caustic: 0.5 });
+  const mat = underwater(new THREE.MeshStandardMaterial({ vertexColors: true, map: mk('models/coral/elk6.png', true), normalMap: mk('models/coral/elk6_n.png'), normalScale: new THREE.Vector2(NS, NS), roughness: 0.9, metalness: 0, color: new THREE.Color(K[0], K[1], K[2]) }), { caustic: 0.5, vib: true });
   const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey, NL = String.fromCharCode(10);
   mat.onBeforeCompile = (sh, r) => { ob && ob(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + NL + '  totalEmissiveRadiance += diffuseColor.rgb * ' + FILL.toFixed(3) + ';'); };
   mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + 'elk6' + FILL; return mat;

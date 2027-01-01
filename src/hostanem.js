@@ -30,7 +30,7 @@ export function buildHostAnemone({ THREE, underwater, rockTop, x, z, width, phon
       pos.push(...p); uv.push(a / TAU * 6, i <= NR ? 0 : (i - NR) / NC); ab.push(c, sh); }
     for (let i = 0; i < NR + NC; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aB', new THREE.Float32BufferAttribute(ab, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = underwater(new THREE.MeshStandardMaterial({ map: pic(THREE, DATA.col, true), color: new THREE.Color(0.30, 0.30, 0.30), roughness: 0.45, metalness: 0, side: THREE.DoubleSide })), ob = m.onBeforeCompile;
+    const m = underwater(new THREE.MeshStandardMaterial({ map: pic(THREE, DATA.col, true), color: new THREE.Color(0.30, 0.30, 0.30), roughness: 0.45, metalness: 0, side: THREE.DoubleSide }), { vib: true }), ob = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => { ob(sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec2 aB; varying vec2 vB;\nvoid main() {\n  vB = aB;');
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec2 vB;\nvoid main() {').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n  reflectedLight.directDiffuse *= mix(0.12, 1.0, vB.x); reflectedLight.indirectDiffuse *= mix(0.12, 1.0, vB.x); reflectedLight.directSpecular *= vB.x; reflectedLight.indirectSpecular *= vB.x;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { float up = clamp(normalize(vWNrm).y * 0.4 + 0.6, 0.0, 1.0), nv = clamp(abs(dot(normalize(vWNrm), normalize(cameraPosition - vWPos))), 0.0, 1.0);
@@ -59,7 +59,7 @@ export function buildHostAnemone({ THREE, underwater, rockTop, x, z, width, phon
   for (let i = 0; i < NP; i++) { const L = rnd[i * 4], q = Math.hypot(dir[i * 3] + bend[i * 3], dir[i * 3 + 1] + bend[i * 3 + 1], dir[i * 3 + 2] + bend[i * 3 + 2]), k = L / (1 + (q - 1) * 0.75); KT.forEach((t, j) => { for (let c = 0; c < 3; c++) run[i * 21 + j * 3 + c] = base[i * 3 + c] + k * (dir[i * 3 + c] * t + bend[i * 3 + c] * t * t); }); for (let c = 0; c < 3; c++) mid[i * 4 + c] = run[i * 21 + 6 + c]; mid[i * 4 + 3] = L * 0.62; }
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H * 0.7, 0), width * 0.95); g.boundingBox = new THREE.Box3(new THREE.Vector3(-W * 1.15, 0, -W * 1.1), new THREE.Vector3(W * 1.15, H + LEN, W * 1.1));
   const tSkin = pic(THREE, DATA.tent, false), swayK = n('hsway', 1.0);
-  const mat = underwater(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.20, 0.20, 0.19), roughness: 0.4, metalness: 0 })), ob = mat.onBeforeCompile;
+  const mat = underwater(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.20, 0.20, 0.19), roughness: 0.4, metalness: 0 }), { vib: true }), ob = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => { ob(sh, r); sh.uniforms.uTn = { value: tSkin }; if (!/uniform float uTime/.test(sh.vertexShader)) sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader;
     sh.vertexShader = sh.vertexShader.replace('void main() {', `attribute vec3 hBase; attribute vec3 hDir; attribute vec3 hBend; attribute vec4 hRnd; attribute vec4 hPush; varying vec4 vH;
 void main() {
