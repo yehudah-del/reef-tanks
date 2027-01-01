@@ -25,6 +25,16 @@ function crossing(f,trip) {
     rate:1+.075*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
 }
 
+// Integrate a finite jet against linear drag. Speed builds during
+// ejection, then decays through the refill. A second pulse can arrive
+// before the previous one has dissipated. Normalize by the runout at
+// braking so the foot targets remain in the same world coordinates.
+function travel(t,duration,drag) {
+  if(t<=0) return 0;
+  const active=Math.min(t,duration);
+  return (active-(1-Math.exp(-drag*active))*Math.exp(-drag*(t-active))/drag)/duration;
+}
+
 function swim(f,b,dt) {
   const t=b.time, a=b.start, e=b.end;
   let squeeze=0, stroke=0, total=0;
@@ -32,31 +42,34 @@ function swim(f,b,dt) {
     const u=t-b.jets[i], w=b.power[i];
     // Expel water quickly, refill over the rest of the glide.
     squeeze+=w*ease(0,.29,u)*ease(.94,.29,u);
-    stroke+=w*ease(.02,1.07,u);
-    total+=w;
+    const duration=.24+.09*w, drag=1.52+.37*(1-w);
+    // The first jet spends more thrust on clearing the substrate.
+    const horizontal=i ? w : .60*w;
+    stroke+=horizontal*travel(u,duration,drag);
+    total+=horizontal*travel(6.65-b.jets[i],duration,drag);
   }
   // Each section feels the preceding section accelerate, with a
   // delay through the muscle and entrained water.
   b.wave[0]=squeeze;
   for(let j=1;j<b.wave.length;j++)
     b.wave[j]=mix(b.wave[j],b.wave[j-1],1-Math.exp(-dt/.043));
-  const u=.52*stroke/total+.48*ease(.28,6.65,t), v=1-u;
+  const u=Math.min(1,stroke/total), v=1-u;
   // Curved course with a short takeoff tangent, then coast to rest.
-  const lead=.95*u*v*v, tail=1.45*v*u*u;
-  const d=u*u*(3-2*u);
+  const lead=.88*u*v*v, tail=.92*v*u*u;
+  const d=.55*u+.45*u*u*(3-2*u);
   const p=f.pos;
   p.x=mix(a.x,e.x,d)+lead*Math.cos(a.yaw)-tail*Math.cos(e.yaw);
   p.z=mix(a.z,e.z,d)-lead*Math.sin(a.yaw)+tail*Math.sin(e.yaw);
-  const lift=.46*ease(.32,1.63,t)+.54*ease(.65,3.32,t);
+  const lift=.64*travel(t-.34,.37,2.05)+.36*travel(t-1.36,.35,2.4);
   const fall=.56*ease(4.28,6.66,t)+.44*ease(5.72,7.32,t);
-  p.y=mix(a.y,e.y,d)+b.height*(lift-fall);
+  p.y=mix(a.y,e.y,d)+b.height*lift*(1-fall);
   f.yaw=mix(a.yaw,e.yaw,ease(.55,3.1,t)) + .16*Math.sin(Math.PI*u);
   b.drag=.12*Math.sin(a.yaw-e.yaw)*(ease(.55,3.1,t)-ease(1.25,3.8,t));
   b.air=ease(.14,1.5,t)*ease(7.55,5.55,t);
   b.packed=ease(.47,1.96,t)*ease(6.42,4.94,t);
   b.fan=ease(4.74,6.31,t)*ease(7.56,6.40,t);
-  const climb=ease(2.25,.65,t);
-  f.pitch=mix(f.pitch,.045+.58*climb+.07*squeeze+.87*b.fan,b.air);
+  const climb=ease(2.42,.51,t);
+  f.pitch=mix(f.pitch,.018+.66*climb+.037*squeeze+.68*b.fan,b.air);
   f.bo=mix(f.bo,-.045-.19*climb-.80*b.fan+.052*(squeeze-b.wave[11]),ease(0,.78,t)*ease(7.32,5.88,t));
   f.g=1-b.air; f.sq=squeeze;
   f.md=t<1.5?'lift':t<5?'swim':'touchdown';

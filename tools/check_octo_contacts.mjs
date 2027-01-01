@@ -24,7 +24,7 @@ try {
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
     let rootFlip=0, folded=0, bellyDepth=0;
-    let shift=0, variation=0, previousReach;
+    let shift=0, variation=0, previousReach, lastHead, beforeLaunch=0;
     const loaded=new Set();
     let rootRadius=0, duration=0, landingSlip=0;
     // Compare actual path length along each arm, independent of
@@ -54,6 +54,14 @@ try {
       // A vertical clearance lift alone cannot count as weight transfer.
       if(!flying) {
         const offset=f.U.uRest.value.clone().applyQuaternion(f.m.quaternion);
+        // A second shove on top of the physical push used to make
+        // the eyes surge before the first jet. Measure the full path,
+        // since a back-and-forth lurch would give a small net change.
+        if(swim && !flights) {
+          const head=f.pos.clone().addScaledVector(offset,.57*f.K.len);
+          if(lastHead) beforeLaunch+=head.distanceTo(lastHead);
+          lastHead=head;
+        }
         for(const arm of f.capture.arms) if(arm.force>.15) {
           const travel=f.K.len*Math.hypot(offset.x,offset.z);
           shift=Math.max(shift,travel);
@@ -199,10 +207,11 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {shift,variation,loaded:loaded.size,rootFlip,folded,bellyDepth,flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {beforeLaunch,shift,variation,loaded:loaded.size,rootFlip,folded,bellyDepth,flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
   assert(result.loaded>=2 && result.shift<.05,'missing or excessive weight transfer');
+  if(swim) assert(result.beforeLaunch<.03,'head surged before the first jet');
   if(swim) assert(result.variation>.02,'repeated identical landing footprint');
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
   if(swim) assert(result.openingChange>0 && result.openingChange<.13,'arms telescoping while opening');

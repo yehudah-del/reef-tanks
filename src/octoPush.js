@@ -69,7 +69,8 @@ export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
     const radius=Math.hypot(x-cx,z-cz);
     const dir=Math.atan2(x-cx,z-cz)-Math.atan(2.4*(radius-1.45));
     if(!single && clock>=nextLook) {
-      gaze+=wrap(dir+Math.PI*(random()-.5)*1.7-gaze);
+      const look=wrap(dir+Math.PI*(random()-.5)*1.7-gaze);
+      gaze+=origin ? 1.10*Math.tanh(look/1.10) : look;
       nextLook=clock+2.7+4.4*random();
     }
     turn+=(1.65*Math.sin(wrap(gaze-yaw)*.83)-3.6*turn)*step;
@@ -261,7 +262,11 @@ export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
         // Redirect the free lengths with the approach, keeping each
         // span's length. This same chain takes over the next crawl.
         const sweep=(origin?.bank||0)*ease(j/13)*(.22+.15*Math.cos(spread[a.i]));
-        const angle=yaw+sweep+start[a.i][k]+(q-k)*(start[a.i][k+1]-start[a.i][k]);
+        // Lead with one dorsal arm and keep a deeper bend in its
+        // neighbour. The arm on the inside of a bank gathers more.
+        const lead=origin ? Math.cos(spread[a.i]-.7*(origin.bank??0)) : 0;
+        const bendIn=lead*ease(j/10)*(.23*Math.cos(a.i*2.2)-.30);
+        const angle=yaw+sweep+bendIn+start[a.i][k]+(q-k)*(start[a.i][k+1]-start[a.i][k]);
         p.x=b.x-len*Math.cos(angle); p.z=b.z+len*Math.sin(angle);
         continue;
       }

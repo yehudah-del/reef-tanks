@@ -28,8 +28,12 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
     P_.yz *= 1.0 - 0.09 * neck;
     // The soft mantle spreads as it settles. Preserve the eye turrets.
     float apron = uCrown * smoothstep(0.16,0.27,P_.x);
-    P_.z *= 1.0 + 0.20 * apron;
-    P_.y *= 1.0 + 0.095 * apron;
+    // Spread the mantle over the support instead of raising a
+    // round sac on a narrow neck. Keep the cross section nearly
+    // constant as it flattens at rest and fills out in open water.
+    float settle=uCrown*gb*smoothstep(.222,.324,P_.x);
+    P_.z *= (1.0 + .20*apron)*(1.+.19*settle);
+    P_.y *= (1.0 + .095*apron)/(1.+.19*settle);
     P_.x += 0.018 * neck;
     P_.z += uCrown * uB.w * 0.075 * smoothstep(0.235,0.43,P_.x);
     if (pt_ == 1) { P_ += N_ * aK.y * 0.03 * uC2.x; vEr = aK.z; } vSt = smoothstep(0.026, 0.010, abs(P_.z + 0.006 * sin(P_.x * 70.0) + 0.004 * sin(P_.x * 173.0))) * smoothstep(0.0, 0.03, P_.y) * smoothstep(0.17, 0.21, P_.x); P_ += turret(P_); P_.y -= gb * 0.034 * exp(-pow((P_.x - 0.232) / 0.034, 2.0)) * smoothstep(0.0, 0.05, P_.y); float w = smoothstep(mix(0.205, 0.188, gb), mix(0.33, 0.285, gb), P_.x), m = smoothstep(0.215, 0.30, P_.x); vec3 c = vec3(mix(0.225, 0.208, gb), -0.012, 0.0); P_.yz *= 1.0 + (uB.y + 0.07 * gb) * m; P_.x -= gb * 0.15 * max(0.0, P_.x - 0.25); P_.x -= min(0.0, uB.y) * 0.55 * max(0.0, P_.x - 0.225); float a = uB.x * w + uC2.y * max(0.0, P_.x - 0.30) * 2.0; P_ = c + oz(P_ - c, a); N_ = oz(N_, a); }
@@ -42,12 +46,12 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
       // Let the web open over the first free bend during braking.
       // Gather it again before the independent grips move apart.
       float fan = clamp((uW2-.065)/.11,0.,1.);
-      t *= mix(1.0,.69+.145*fan,uCrown);
+      t *= mix(1.0,.74+.15*fan,uCrown);
       vX = 0.1 - 0.6*t;
     }
     arm(a, t, C, T, Q, X); float rs = mix(uC2.w + 0.04 - 0.30 * smoothstep(1.22, 1.31, uC2.w), uC2.w, smoothstep(0.02, 0.24, t));
     // Give web and arms the same broad shoulder, down to the first bend.
-    rs *= 1.0 + uCrown * (0.17 + 0.19*(1.0-smoothstep(0.04,0.32,t)));
+    rs *= 1.0 + uCrown * (0.17 + 0.29*(1.0-smoothstep(0.04,0.29,t)));
     if (pt_ == 4) {
       float u = t*19.0;
       int j = min(18,int(u));
@@ -57,7 +61,9 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
       // the inside of each shoulder. The top stays in open light.
       float underside=1.0-smoothstep(-.013,.002,P_.y);
       float crease=smoothstep(.45,.94,abs(N_.z))*(1.0-smoothstep(.18,.43,t));
-      vCover=1.0-(1.0-vCover)*(1.0-uCrown*(.32*underside+.24*crease));
+      // Soft tissue across the arm bases shields the underside.
+      // As the arm turns, the pale rims still read as individual cups.
+      vCover=1.0-(1.0-vCover)*(1.0-uCrown*(.46*underside+.17*crease));
       vEr = smoothstep(-0.010, 0.002, P_.y) - 1.0; P_ = C + T * P_.x * rs + Q * P_.y * rs + X * P_.z * rs; N_ = normalize(T * N_.x + Q * N_.y + X * N_.z); }
     else { vec3 C2, T2, Q2, X2; arm(a == 7 ? 0 : a + 1, t, C2, T2, Q2, X2); // Let the web hang in the gap. Its free edge follows the arm
       // farther down where the two arms bunch against each other.
@@ -120,13 +126,13 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
  f.mt = 7 + R() * 8; } } }
   else if (!f.capture && f.md === 'lift') { const u = 1 - f.mt / 1.5; f.V += (0.34 - f.V) * Math.min(1, dt * 2.5); let fw = 1; for (const a of [0.35, 0.7]) fw = Math.min(fw, S(0.22, 0.45, h.solid(T.set(p.x + Math.cos(f.yaw) * a, p.y + 0.25, p.z - Math.sin(f.yaw) * a)))); f.fw = (f.fw === undefined || u < 0.05 ? fw : f.fw + (fw - f.fw) * Math.min(1, dt * 6)); p.x += Math.cos(f.yaw) * f.V * 0.75 * f.fw * dt; p.z -= Math.sin(f.yaw) * f.V * 0.75 * f.fw * dt; p.y += f.V * 0.95 * dt; /* straight up where the way back is not open */ f.vy = f.V * 0.6; f.sv = f.speed = f.V; pt = mix(50, 24, u) * D; bend = mix(-52, -26, u) * D; /* the mantle levels first, the arms still hang */ f.pk = 3.4; f.sq = Math.sin(Math.min(1, u * 1.6) * Math.PI); k = S(0.75, 0.05, u); pw = 0.25 * S(1, 0.2, u); f.yr *= Math.exp(-dt * 2); if (h.solid(T.set(p.x + Math.cos(f.yaw) * 0.4, p.y, p.z - Math.sin(f.yaw) * 0.4)) < Math.min(0.35, (p.y - G(p.x, p.z)) * 0.6)) f.V *= 0.9; if (f.mt < 0) { if (f.fw < 0.6 && p.y - G(p.x, p.z) < K.hi) f.mt = 0.15; else { f.md = 'swim'; f.mt = 13 + R() * 14; f.goal = null; f.jt = 0.5; } } }
   f.g += (k - f.g) * Math.min(1, dt * 5); f.pa += (pw - f.pa) * Math.min(1, dt * 3); f.bo += (bend - f.bo) * Math.min(1, dt * f.pk);
-  const U = f.U, on = f.md === 'sit' || f.md === 'crawl', br = on ? 0.04 * Math.sin(f.w * 3.6) : f.md === 'land' ? -0.03 : -0.08 - 0.30 * (f.sq || 0); f.br_ = (f.br_ || 0) + ((f.sq || 0) - (f.br_ || 0)) * Math.min(1, dt * 5); f.br = (f.br || 0) + (br - (f.br || 0)) * Math.min(1, dt * 13); U.uB.value.set(f.bo, f.br, -f.pitch, 0.10 * Math.sin(f.w * 1.8) - 0.25 * f.g); f.up = (f.up || 0) + ((on ? 1 : f.pa * 0.4) - (f.up || 0)) * Math.min(1, dt * 1.3); U.uC2.value.set(f.up, -0.32 * f.g, 0.16 * Math.sin(f.w * 3.6 + 1), 1); U.uW2.value = mix(mix(-0.10 - 0.05 * (f.sq || 0), 0.22, f.pa), 0.11 + 0.16 * (on ? f.wh || 0 : 0), f.g);
+  const U = f.U, on = f.md === 'sit' || f.md === 'crawl', br = on ? 0.04 * Math.sin(f.w * 3.6) : f.md === 'land' ? -0.03 : f.capture?.arms ? -.035-.17*(f.sq||0) : -0.08 - 0.30 * (f.sq || 0); f.br_ = (f.br_ || 0) + ((f.sq || 0) - (f.br_ || 0)) * Math.min(1, dt * 5); f.br = (f.br || 0) + (br - (f.br || 0)) * Math.min(1, dt * 13); U.uB.value.set(f.bo, f.br, -f.pitch, 0.10 * Math.sin(f.w * 1.8) - 0.25 * f.g); f.up = (f.up || 0) + ((on ? 1 : f.pa * 0.4) - (f.up || 0)) * Math.min(1, dt * 1.3); U.uC2.value.set(f.up, -0.32 * f.g, 0.16 * Math.sin(f.w * 3.6 + 1), 1); U.uW2.value = mix(mix(-0.10 - 0.05 * (f.sq || 0), 0.22, f.pa), 0.11 + 0.16 * (on ? f.wh || 0 : 0), f.g);
   // colour: white on landing and when frightened; dark red under way; sandy and mottled once it has settled; while it crawls a dark cloud runs down its body
   // Resting camouflage stays with the skin throughout a crawl.
   if (f.capture?.arms) {
     const b=f.capture.flight, packed=b?.packed||0, fan=b?.fan||0;
     // Pigment clears gradually. Keep the texture through the pale phase.
-    U.uCo.value.set(.13*fan,.18+.48*packed,.30-.23*packed,0);
+    U.uCo.value.set(.08*fan,.25+.41*packed,.24-.17*packed,0);
     U.uW2.value=.065+.11*fan-.14*packed;
     U.uC2.value.y+=.055*Math.sin(2.8*f.w+.6)*f.g;
     // Soft mantle follows a turn after the eye line has moved.
@@ -223,12 +229,67 @@ function softenBends(c,min,max,passes,gain) {
 const floorRotation=new THREE.Euler(0,0,0,'YZX');
 const release=[.21,.11,.29,.04,.17,.34,.07,.24];
 const opening=[.03,.27,.11,.42,.25,.35,.18,0];
+// Free arms retain a material direction and angular velocity at every
+// span. The muscle asks for a bend. Water resists the transverse part of
+// the motion and the preceding span pulls on the next one. Reconstruct
+// along the curve so a bend cannot shorten an arm to the chord between
+// its endpoints. The last unsupported spans are the last to leave.
+function tow(f,b,c,dt,h,rs) {
+  const L=f.K.len, t=b.time;
+  const state=b.fibre??=new Float32Array(c.length);
+  const velocity=b.angular??=new Float32Array(c.length);
+  const previous=b.lastCentre??=f.pos.clone();
+  const speed=1/Math.max(.001,dt);
+  const vx=(f.pos.x-previous.x)*speed, vy=(f.pos.y-previous.y)*speed, vz=(f.pos.z-previous.z)*speed;
+  previous.copy(f.pos);
+  const steps=Math.max(1,Math.ceil(dt*90)), d=dt/steps;
+  for(let i=0;i<NA;i++) {
+    const root=3*NN*i;
+    let x=c[root],y=c[root+1],z=c[root+2];
+    for(let j=1;j<NN;j++) {
+      const n=root+3*j, u=j/19;
+      const dx=c[n]-x, dy=c[n+1]-y, dz=c[n+2]-z;
+      x=c[n]; y=c[n+1]; z=c[n+2];
+      const length=Math.max(.00001,Math.hypot(dx,dy,dz));
+      const afloat=S(.13+u*.53,.92+u*.49,t)*S(6.01-.13*u,4.76,t);
+      const flow=afloat*S(2,15,j);
+      const drag=flow*(.22+.33*u);
+      const ax=dx/length-drag*vx,ay=dy/length-drag*vy,az=dz/length-drag*vz;
+      let X=state[n],Y=state[n+1],Z=state[n+2];
+      if(!afloat || X*X+Y*Y+Z*Z<.5) {
+        X=dx/length;Y=dy/length;Z=dz/length;
+        velocity[n]=velocity[n+1]=velocity[n+2]=0;
+      } else {
+        const rate=24-14*u, keep=Math.exp(-1.85*rate*d);
+        for(let k=0;k<steps;k++) {
+          const dot=ax*X+ay*Y+az*Z, pull=d*rate*rate;
+          velocity[n]=velocity[n]*keep+pull*(ax-dot*X);
+          velocity[n+1]=velocity[n+1]*keep+pull*(ay-dot*Y);
+          velocity[n+2]=velocity[n+2]*keep+pull*(az-dot*Z);
+          X+=d*velocity[n]; Y+=d*velocity[n+1]; Z+=d*velocity[n+2];
+          const r=1/Math.sqrt(X*X+Y*Y+Z*Z);
+          X*=r;Y*=r;Z*=r;
+        }
+      }
+      state[n]=X;state[n+1]=Y;state[n+2]=Z;
+      if(!afloat || j<3) continue;
+      const natural=L*(.57+.22*(LA[i]-1))/19;
+      const len=mix(length,cl(length,.88*natural,1.12*natural),afloat);
+      const w=afloat*S(2,6,j);
+      c[n]=mix(x,c[n-3]+X*len,w);
+      c[n+2]=mix(z,c[n-1]+Z*len,w);
+      const floor=h.ground(c[n],c[n+2])+at(HW,u)*rs*L*.96;
+      c[n+1]=Math.max(floor,mix(y,c[n-2]+Y*len,w));
+    }
+  }
+}
+
 function stream(f,b,s,h,dt,rs) {
   const L=f.K.len, c=s.c, time=b.time;
   const seated=S(0,.45,time)*S(7.49,6.4,time);
   const altitude=Math.max(0,f.pos.y-b.end.y);
   const grips=b.grips??=new Uint8Array(NA*NN);
-  const prev=b.wake??=c.slice();
+
   const drift=b.arriving ? S(6.05,5.12,time) : 0;
   const dx=(f.pos.x-b.end.x)*drift, dz=(f.pos.z-b.end.z)*drift;
   for(let i=0;i<NA;i++) {
@@ -240,7 +301,7 @@ function stream(f,b,s,h,dt,rs) {
     const delay=release[i]*.73;
     // Bend the slender end back along a circular arc. Keep its
     // contour length as it tucks under the thicker paired arms.
-    const fold=(2.24+.67*Math.sin(phase+2.4*time)-.48*b.wave[16])*b.packed;
+    const fold=(1.86+.67*Math.sin(phase)-.64*b.wave[16])*b.packed;
     const bendAt=12+(i%3);
     const reachPerRing=(.54+.21*(LA[i]-1))/19;
     let back=0, curl=0;
@@ -264,15 +325,11 @@ function stream(f,b,s,h,dt,rs) {
         back+=reachPerRing*(1-Math.cos(angle));
         curl+=reachPerRing*Math.sin(angle);
       }
-      // The pressure front straightens the bundle from the roots.
-      // On refill the water pulls the free end down again.
-      const wake=b.packed*(pulse-b.wave[Math.max(0,j-7)]);
-      const flex=trail*(.029*Math.sin(2.4*time-3*t)+.046*pulse+.056*wake);
-      const drop=trail*(.088+.02*Math.sin(1.9*time-2*t)) - flex;
-      const side=trail*(b.drag+.034*Math.sin(1.9*time-2.6*t)+.027*wake);
+      const drop=trail*(.063-.029*pulse);
+      const side=trail*b.drag;
       A.set(XC+.027-PIV-run*(1-.27*flare*flare)+back,
         CY[0]+.003+cp*radius*(1-.31*b.packed)-drop-curl*(.62+.28*cp),
-        sp*(radius*(1+.34*b.packed)+.024*tip*b.packed-.33*curl)+side+tip*.016*Math.sin(phase+time*2.1));
+        sp*(radius*(1+.34*b.packed)+.024*tip*b.packed-.33*curl)+side+tip*.016*Math.sin(phase));
       const root=1-S(.6,5.4,j), r0=.024+.014*j;
       A.x=mix(A.x,.17-PIV-.031*j,root);
       A.y=mix(A.y,CY[0]+.003+cp*r0,root);
@@ -293,12 +350,9 @@ function stream(f,b,s,h,dt,rs) {
       const floor=h.ground(c[n],c[n+2])+at(HW,t)*rs*L*.96;
       c[n+1]=Math.max(floor,mix(floorY,A.y,w)+spread*free*lift-arc);
       grips[i*NN+j]=spread===1 && j>=7 && gap<.035 ? 1:0;
-      // Viscous drag increases along the taper. Release it before
-      // the first sucker takes weight, never filter a grip.
-      const tau=(.072+.038*delay)*S(3,19,j)*S(.12,.8,time)*S(6.17,5.43,time);
-      if(tau>0) for(let k=n;k<n+3;k++) c[k]=mix(c[k],prev[k],Math.exp(-dt/tau));
     }
   }
+  tow(f,b,c,dt,h,rs);
   // Keep a free arm under tension while changing direction. Limit
   // overall stretch along its curve, leaving the crown embedded and
   // the end free to move. Fade before the first contact.
@@ -318,7 +372,7 @@ function stream(f,b,s,h,dt,rs) {
     }
   }
   softenBends(c,1,6,3,.25*S(.1,.56,time)*S(7.4,6.4,time));
-  prev.set(c);
+
   if(time>.04 && time<7.56) {
     const loose=b.loose??={c,arms:Array.from({length:NA},()=>({state:'free'})),planted:(a,j)=>grips[a*NN+j],water:true};
     // In full glide the arm skin has no ground bulge. Keep the
@@ -434,7 +488,8 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
   else if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
   f.U.uRest.value.set(0,0,0);
   if(crown) {
-    shareLoad(f,s,h,dt);
+    oralDisc(f,s,flight,L);
+    trailBody(f,s,dt);
     supportMantle(f,s,h,dt);
     // Ease the neck into the displaced shoulders AFTER the contact
     // solve. Never move a ring that can bear on another free arm.
@@ -493,69 +548,48 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       // Approximate constant volume: long spans narrow, gathered ones fill out.
       const length = Math.hypot(c[a1]-c[a0],c[a1+1]-c[a0+1],c[a1+2]-c[a0+2]);
       const ratio = (a1-a0)/3 * L0*LA[i]*L/(NN-1) / Math.max(.001,length);
-      D_[k+3] = mix(1,cl(Math.sqrt(ratio),.85,1.16),g*S(2,7,j));
-      if(crown && j<5) D_[k+3]*=1+.14*s.web[i].pressure*S(0,2,j)*S(5,3,j);
+      D_[k+3] = mix(1,cl(Math.sqrt(ratio),.85,1.16),g*S(crown?1:2,7,j));
+
       A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; D_[k2 + 3] = crown ? g*Math.max(s.contact.cover[i*NN+j],s.shade[i*NN+j]) : 0; } }
   s.fresh = false; s.h = h; f.U.uN.value.needsUpdate = true; }
 
-// The first five sections form a common muscular web. A shortened
-// arm bunches against its neighbours. As it braces, their side of
-// the web takes weight. The heavier mantle follows with a delay.
-// All distances below are fractions of body scale, in world axes.
-function shareLoad(f,s,h,dt) {
-  const {arms,flight:b}=f.capture, L=f.K.len, c=s.c;
-  const web=s.web??=Array.from({length:NA},()=>({
-    drive:0,pressure:0,rate:0,x:0,z:0,rise:0
-  }));
-  const body=s.carry??=new V3();
-  const ground=b ? 1-b.air : 1;
-  let x=0,z=0,total=0;
-  for(let i=0;i<NA;i++) {
-    const a=arms[i], w=web[i], n=3*(NN*i+8);
-    const dx=c[n]-f.pos.x, dz=c[n+2]-f.pos.z;
-    const r=Math.max(.08*L,Math.hypot(dx,dz));
-    const short=cl((1-a.contraction)/.36,-1,1)*ground;
-    const brace=a.pins.length/3*ground;
-    const thrust=Math.min(1,a.force/1.4)*ground;
-    // Measure the actual arch, including another arm lifting this one.
-    const lift=S(.025,.115,(c[n+1]-h.ground(c[n],c[n+2]))/L)*ground;
-    // When descending, the first pads to stop carry the initial load.
-    const seat=b?.arriving && b.grips[NN*i+13] ? b.fan : 0;
-    w.drive=.73*short+.33*thrust+.43*lift+.65*seat;
-    const k=1-Math.exp(-dt*9);
-    w.x+=k*(dx/r-w.x);
-    w.z+=k*(dz/r-w.z);
-    w.rise+=k*(lift-w.rise);
-    const weight=.7*brace*(1+short)-1.52*thrust+.7*seat;
-    x+=weight*dx/r; z+=weight*dz/r; total+=Math.abs(weight);
-  }
-  // Coupled damped springs. Take all force samples before moving
-  // any shoulder, so pressure can travel both ways around the ring.
-  const steps=Math.max(1,Math.ceil(dt*90)), d=dt/steps;
-  for(let n=0;n<steps;n++) {
-    for(let i=0;i<NA;i++) {
-      const w=web[i], p=w.pressure;
-      const tension=web[(i+NA-1)%NA].pressure+web[(i+1)%NA].pressure-2*p;
-      w.rate+=d*(102*(w.drive-p)+57*tension-17*w.rate);
+// The basal bend belongs to the animal. Each arm leaves a different
+// point of the oral disc before it reaches the independently moving
+// floor chain. Route the ventral pair round the sides of the funnel.
+// The rim has no control over the three rings of an actual grip.
+function oralDisc(f,s,flight,L) {
+  const c=s.c, yaw=f.yaw, p=f.pos;
+  const open=flight?1-flight.air:1;
+  for(let a=0;a<NA;a++) {
+    const n=3*a*NN, dx=c[n+24]-p.x, dz=c[n+26]-p.z;
+    const angle=yaw+PH[a], ux=-Math.cos(angle), uz=Math.sin(angle);
+    // A braced sector can yield sideways, but the web cannot turn
+    // inside out as the shoulder passes over a stationary distal arm.
+    const along=cl((dx*ux+dz*uz)/L,.075,.28);
+    const across=cl((dz*ux-dx*uz)/L,-.11,.11);
+    for(let j=2;j<=4;j++) {
+      const k=n+j*3, t=j/5;
+      const w=open*S(1,3,j)*S(3,5,j);
+      const reach=(.117+.19*along)*t, side=.38*across*t*t;
+      c[k]=mix(c[k],p.x+L*(reach*ux-side*uz),w);
+      c[k+2]=mix(c[k+2],p.z+L*(reach*uz+side*ux),w);
     }
-    for(const w of web) w.pressure+=d*w.rate;
   }
-  const scale=.059/Math.max(1.28,total);
-  const follow=1-Math.exp(-dt*5.4);
-  // The jet acts at the mantle. The web and tips trail it through
-  // the stroke and catch up during refill.
-  const jet=b ? .042*b.air*(b.wave[0]-b.wave[8]) : 0;
-  body.x+=follow*(scale*x+jet*Math.cos(f.yaw)-body.x);
-  body.z+=follow*(scale*z-jet*Math.sin(f.yaw)-body.z);
-  for(let i=0;i<NA;i++) {
-    const w=web[i], arch=.034*w.pressure+.017*w.rise;
-    for(let j=0;j<5;j++) {
-      const n=3*(i*NN+j), t=j/5, bow=4*t*(1-t), blend=.57*(1-S(1,5,j));
-      const reach=-.032*w.pressure*bow;
-      c[n]+=L*(body.x*blend+w.x*reach);
-      c[n+1]+=L*bow*Math.max(0,arch);
-      c[n+2]+=L*(body.z*blend+w.z*reach);
-    }
+}
+
+// Propulsion already moves the head through the chain of planted
+// suckers. Only the residual drag on the mantle is needed here.
+// Smooth the measured velocity and let the heavier end trail it.
+function trailBody(f,s,dt) {
+  const lag=s.carry??=new V3(), g=f.g;
+  const amount=-.17*g/Math.max(1,Math.hypot(s.vx,s.vz)*9);
+  const k=1-Math.exp(-dt*6);
+  lag.x+=k*(amount*s.vx-lag.x);
+  lag.z+=k*(amount*s.vz-lag.z);
+  for(let i=0;i<NA;i++) for(let j=0;j<5;j++) {
+    const n=(i*NN+j)*3, w=.57*f.K.len*(1-S(1,5,j));
+    s.c[n]+=w*lag.x;
+    s.c[n+2]+=w*lag.z;
   }
 }
 
@@ -574,18 +608,20 @@ function supportMantle(f,s,h,dt) {
     const x=belly[i], size=1+(bend.y+.07*gb)*S(.215,.30,x);
     const angle=bend.x*S(.205-.017*gb,.33-.045*gb,x)+skin.y*Math.max(0,x-.30)*2;
     const dx=x-pivot-gb*.15*(x-.25)-Math.min(0,bend.y)*.55*(x-.225);
-    const dy=belly[i+1]*1.095*size+.012, co=Math.cos(angle),sn=Math.sin(angle);
+    const squash=1+.19*gb*S(.222,.324,x);
+    const dy=belly[i+1]*1.095*size/squash+.012, co=Math.cos(angle),sn=Math.sin(angle);
     A.set(pivot-PIV+co*dx-sn*dy,-.012+sn*dx+co*dy,bend.w*.075*S(.235,.43,x));
     A.multiplyScalar(L).applyQuaternion(q).add(f.pos);
     A.addScaledVector(s.carry,L*(.57+.43*S(.206,.36,x)));
-    const radius=belly[i+2]*1.095*size*L;
+    const radius=belly[i+2]*1.095*size*L/squash;
     let above=h.ground(A.x,A.z)+radius-A.y;
     for(let j=5;j<bodies;j++) {
       const ring=j%NN;
       if(ring<5) continue;
       const n=j*3, x=c[n]-A.x,z=c[n+2]-A.z;
       const gap=radius+armWidth[ring]*.001*skin.w*L*1.10;
-      const r2=(x*x+z*z)/(gap*gap);
+      const side=x*Math.sin(f.yaw)+z*Math.cos(f.yaw);
+      const r2=(x*x+z*z+side*side*(1/(squash*squash)-1))/(gap*gap);
       if(r2>=1.4) continue;
       // Round off the edge of the support to avoid a jump when
       // the next arm rolls under the flank.
@@ -596,8 +632,12 @@ function supportMantle(f,s,h,dt) {
     rise=Math.max(rise,above/(.57+.43*S(.206,.36,x)));
   }
   const target=Math.min(.204*L,rise)*S(.06,.78,f.g);
+  // Distribute a short contact over time. The yielding underside
+  // responds first. The mass above it has to accelerate and settle.
   const was=s.rise??target;
-  s.rise=was+(target-was)*(1-Math.exp(-dt/(target>was?.052:.20)));
+  s.restLoad=mix(s.restLoad??target,target,1-Math.exp(-dt/.061));
+  const relaxed=mix(was,s.restLoad,1-Math.exp(-dt/(target>was?.092:.21)));
+  s.rise=Math.max(relaxed,target-.023*L);
   U.uRest.value.set(s.carry.x,s.rise/L,s.carry.z).applyQuaternion(qi);
   for(let a=0;a<NA;a++) for(let j=0;j<5;j++)
     c[(a*NN+j)*3+1]+=.57*s.rise*(1-S(1,5,j));
@@ -982,7 +1022,8 @@ export function octoShadow(f, ground) {
   for (let i=0;i<NA;i++) for (let j=4;j<NN;j++) {
     const n = (i*NN+j)*3, x = s.c[n], z = s.c[n+2], r = at(HW,t_(j))*L*1.46;
     const air = Math.max(0,s.c[n+1]-ground(x,z)-r);
-    stamp(x,z,2*r+.012*L+air*.65,g*(f.capture?.arms ? .49 : .78)/(1+air*50));
+    const shade=f.capture?.arms ? .74 : .78;
+    stamp(x,z,2*r+.012*L+air*.65,g*shade/(1+air*50));
   }
   s.mask.needsUpdate = true;
   return true;
