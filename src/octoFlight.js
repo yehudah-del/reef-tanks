@@ -18,11 +18,11 @@ function crossing(f,trip) {
     yaw:yaw+wrap(bearing-yaw)+.32*Math.cos(1.7*trip)};
   const jets=[.34,1.36,2.25,3.43,4.44];
   const power=[.93,1,.88,.95,.61];
-  return {time:0,start:{x,z,yaw},end,ground:f.pos.clone(),jets,power,
+  return {time:0,start:{x,z,yaw},end,ground:f.pos.clone(),jets,power,wave:new Float32Array(20),
     rate:1+.075*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
 }
 
-function swim(f,b) {
+function swim(f,b,dt) {
   const t=b.time, a=b.start, e=b.end;
   let squeeze=0, stroke=0, total=0;
   for(let i=0;i<b.jets.length;i++){
@@ -32,6 +32,11 @@ function swim(f,b) {
     stroke+=w*ease(.02,1.07,u);
     total+=w;
   }
+  // Each section feels the preceding section accelerate, with a
+  // delay through the muscle and entrained water.
+  b.wave[0]=squeeze;
+  for(let j=1;j<b.wave.length;j++)
+    b.wave[j]=mix(b.wave[j],b.wave[j-1],1-Math.exp(-dt/.043));
   const u=.52*stroke/total+.48*ease(.28,6.65,t), v=1-u;
   // Curved course with a short takeoff tangent, then coast to rest.
   const lead=.95*u*v*v, tail=1.45*v*u*u;
@@ -46,10 +51,10 @@ function swim(f,b) {
   b.drag=.12*Math.sin(a.yaw-e.yaw)*(ease(.55,3.1,t)-ease(1.25,3.8,t));
   b.air=ease(.14,1.5,t)*ease(7.55,5.55,t);
   b.packed=ease(.47,1.96,t)*ease(6.42,4.94,t);
-  b.fan=ease(4.93,6.27,t)*ease(7.42,6.36,t);
+  b.fan=ease(4.74,6.31,t)*ease(7.56,6.40,t);
   const climb=ease(2.25,.65,t);
-  f.pitch=mix(f.pitch,.11+.59*climb+.035*squeeze+.99*b.fan,b.air);
-  f.bo=mix(f.bo,-.12-.16*climb-.77*b.fan,ease(0,.78,t)*ease(7.32,5.88,t));
+  f.pitch=mix(f.pitch,.045+.58*climb+.07*squeeze+.87*b.fan,b.air);
+  f.bo=mix(f.bo,-.045-.19*climb-.80*b.fan+.052*(squeeze-b.wave[11]),ease(0,.78,t)*ease(7.32,5.88,t));
   f.g=1-b.air; f.sq=squeeze;
   f.md=t<1.5?'lift':t<5?'swim':'touchdown';
 }
@@ -91,7 +96,7 @@ export function traveller(early=false) {
         this.flight=null;
         f.md='crawl';
         wait=11+2.5*Math.sin(1.8*trip);
-      } else swim(f,b);
+      } else swim(f,b,dt);
     }
   };
 }

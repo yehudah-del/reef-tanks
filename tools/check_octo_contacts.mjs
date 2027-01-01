@@ -24,6 +24,10 @@ try {
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
     let rootRadius=0, duration=0, landingSlip=0;
+    // Compare actual path length along each arm, independent of
+    // foreshortening in the camera or folding at the tip.
+    const lengths=Array.from({length:20},()=>new Float32Array(8));
+    let openingChange=0,openingFrames=0;
     const patches=new Map(), tips=new Set();
     let peakTip=0, peakArm=0, previous;
     const supported=new Set(), settled=new Set();
@@ -52,6 +56,21 @@ try {
         rootRadius=Math.max(rootRadius,distance);
         if(distance>.085) throw Error('detached arm '+a+' at frame '+frame);
       }
+      // 20 frames at 30 Hz. The old interpolation shortened a
+      // trailing arm then stretched it 25 cm as it swung under.
+      const t=f.capture.flight?.time;
+      if(t>=4.05 && t<=6.15) {
+        const past=lengths[openingFrames%lengths.length];
+        for(let a=0;a<8;a++) {
+          let length=0;
+          for(let n=60*a+3;n<60*(a+1);n+=3)
+            length+=Math.hypot(c[n]-c[n-3],c[n+1]-c[n-2],c[n+2]-c[n-1]);
+          if(openingFrames>=lengths.length)
+            openingChange=Math.max(openingChange,Math.abs(length-past[a]));
+          past[a]=length;
+        }
+        openingFrames++;
+      } else openingFrames=0;
       // Track each sucker against the sand independently of the
       // solver's own grip flags. A moving target can still report zero
       // error relative to itself while sliding along the bottom.
@@ -118,10 +137,11 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {flights,landings,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
+  if(swim) assert(result.openingChange>0 && result.openingChange<.13,'arms telescoping while opening');
   assert(result.landingSlip<.001,'sliding on touchdown');
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
   assert(result.settled>=2,'loose arms should rise and settle after crossings');

@@ -52,7 +52,7 @@ export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
     }
   }
   let x=origin?.x??0,z=origin?.z??1.45,yaw=origin?.yaw??(single?0:1.32),vx=0,vz=0,elapsed=0,delay=0,clock=0;
-  let gaze=yaw,turn=0,started=false,nextProbe=.3,nextLook=2.1,tone=0;
+  let gaze=yaw,turn=0,started=false,nextProbe=.3,nextLook=2.1,tone=0,balance=0;
   for(const a of arms) a.angle+=yaw;
 
   function begin(a,state,duration) {
@@ -347,12 +347,22 @@ export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
         for(const a of arms) { shape(a,L,false); settleSkin(a,false); }
         const load=arms.reduce((total,a)=>total+a.force,0);
         tone+=(load-tone)*step*3.8;
+        // The mantle yields toward the unloaded side. Measure the
+        // sideways component of each push in the head frame.
+        let side=0;
+        for(const a of arms) if(a.force) {
+          const p=a.points[grip], dx=x-p.x,dz=z-p.z;
+          side+=a.force*(dx*Math.sin(yaw)+dz*Math.cos(yaw))/Math.max(.01,Math.hypot(dx,dz));
+        }
+        balance+=(side-balance)*step*3.3;
       }
       f.speed=Math.hypot(vx,vz);
       f.pos.set(x,h.ground(x,z)+L*(.107+.045*tone),z);
       f.yaw=yaw; f.yr=0; f.own=true; f.g=1;
       f.pa=f.sq=f.V=f.sv=0;
-      f.pitch=.59+.14*tone; f.bo=-.95-.16*tone;
+      f.balance=balance;
+      f.pitch=.59+.14*tone;
+      f.bo=-.95-.19*tone+.049*Math.sin(3.6*(f.w||0)-.8);
     }
   };
 }

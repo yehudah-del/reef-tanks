@@ -20,33 +20,34 @@ export const octoGL = { head: `uniform highp sampler2D uN; uniform float uCrown;
   if (pt_ <= 1) {
     // Roll the flat end cap inside the crown. Carry the skin bumps with it.
     float neck = uCrown * (1.0 - smoothstep(0.093, 0.148, P_.x));
-    P_.yz *= 1.0 - 0.27 * neck;
+    P_.yz *= 1.0 - 0.09 * neck;
     // The soft mantle spreads as it settles. Preserve the eye turrets.
     float apron = uCrown * smoothstep(0.16,0.27,P_.x);
-    P_.z *= 1.0 + 0.14 * apron;
-    P_.y *= 1.0 + 0.06 * apron;
+    P_.z *= 1.0 + 0.20 * apron;
+    P_.y *= 1.0 + 0.095 * apron;
     P_.x += 0.018 * neck;
+    P_.z += uCrown * uB.w * 0.075 * smoothstep(0.235,0.43,P_.x);
     if (pt_ == 1) { P_ += N_ * aK.y * 0.03 * uC2.x; vEr = aK.z; } vSt = smoothstep(0.026, 0.010, abs(P_.z + 0.006 * sin(P_.x * 70.0) + 0.004 * sin(P_.x * 173.0))) * smoothstep(0.0, 0.03, P_.y) * smoothstep(0.17, 0.21, P_.x); P_ += turret(P_); P_.y -= gb * 0.034 * exp(-pow((P_.x - 0.232) / 0.034, 2.0)) * smoothstep(0.0, 0.05, P_.y); float w = smoothstep(mix(0.205, 0.188, gb), mix(0.33, 0.285, gb), P_.x), m = smoothstep(0.215, 0.30, P_.x); vec3 c = vec3(mix(0.225, 0.208, gb), -0.012, 0.0); P_.yz *= 1.0 + (uB.y + 0.07 * gb) * m; P_.x -= gb * 0.15 * max(0.0, P_.x - 0.25); P_.x -= min(0.0, uB.y) * 0.55 * max(0.0, P_.x - 0.225); float a = uB.x * w + uC2.y * max(0.0, P_.x - 0.30) * 2.0; P_ = c + oz(P_ - c, a); N_ = oz(N_, a); }
   else if (pt_ == 2) { vec3 c = vec3(0.1763, 0.0701, 0.0), tu = turret(vec3(c.xy, 0.046)); P_ = c + tu + oz(P_ - c, uB.z); N_ = oz(N_, uB.z); }
   else if (pt_ == 3) { vec3 c = vec3(0.219, -0.040, 0.0); float a = uB.w * aK.y; P_ = c + oz(P_ - c, a); P_.z *= 1.0 + uC2.z * aK.y; N_ = oz(N_, a); }
   else { int a = int(aK.z * 8.0 + 0.5); vec3 C, T, Q, X; float t = aK.y;
-    // Keep the membrane inside the shared roots. Beyond ring five
-    // the arms must slide independently, including on tight turns.
-    if (pt_ >= 5) { t *= mix(1.0,0.50,uCrown); vX = 0.1 - 0.6*t; }
+    // Let the membrane meet the first free bend. The slender arms
+    // beyond it must slide independently on tight turns.
+    if (pt_ >= 5) { t *= mix(1.0,0.69,uCrown); vX = 0.1 - 0.6*t; }
     arm(a, t, C, T, Q, X); float rs = mix(uC2.w + 0.04 - 0.30 * smoothstep(1.22, 1.31, uC2.w), uC2.w, smoothstep(0.02, 0.24, t));
     // Give web and arms the same broad shoulder, down to the first bend.
-    rs *= 1.0 + uCrown * (0.22 - 0.05*smoothstep(0.12,0.58,t));
+    rs *= 1.0 + uCrown * (0.17 + 0.19*(1.0-smoothstep(0.04,0.32,t)));
     if (pt_ == 4) {
       float u = t*19.0;
       int j = min(18,int(u));
       vCover = mix(texelFetch(uN,ivec2(j,a*2+1),0).w,texelFetch(uN,ivec2(j+1,a*2+1),0).w,u-float(j));
       rs *= mix(texelFetch(uN,ivec2(j,a*2),0).w,texelFetch(uN,ivec2(j+1,a*2),0).w,u-float(j));
-      vEr = -smoothstep(0.002, -0.010, P_.y); P_ = C + T * P_.x * rs + Q * P_.y * rs + X * P_.z * rs; N_ = normalize(T * N_.x + Q * N_.y + X * N_.z); }
+      vEr = smoothstep(-0.010, 0.002, P_.y) - 1.0; P_ = C + T * P_.x * rs + Q * P_.y * rs + X * P_.z * rs; N_ = normalize(T * N_.x + Q * N_.y + X * N_.z); }
     else { vec3 C2, T2, Q2, X2; arm(a == 7 ? 0 : a + 1, t, C2, T2, Q2, X2); // Let the web hang in the gap. Its free edge follows the arm
       // farther down where the two arms bunch against each other.
       float slack = uCrown*(1.0-smoothstep(0.05,0.23,length(C-C2)));
       float drape = 4.0*P_.x*(1.0-P_.x)*smoothstep(0.06,0.25,t);
-      float reach = min(0.56,t+drape*(0.013*uCrown+0.016*slack));
+      float reach = min(0.56,t+drape*(0.006*uCrown+0.028*slack));
       if (reach>t) {
         arm(a,reach,C,T,Q,X);
         arm(a == 7 ? 0 : a+1,reach,C2,T2,Q2,X2);
@@ -56,7 +57,7 @@ octoGL.head = octoGL.head.replace('uniform vec4 uB, uC2;', 'uniform vec4 uB, uC2
 // colour: x blanched white, y dark red of swimming, z sandy mottle, w clock of the dark cloud that runs down it while it hunts
 export const octoFR = ['uniform vec4 uCo; uniform float uCl, uSt; varying float vEr, vSt, vCover;', `{ float e = 1.0 - smoothstep(0.29, 0.34, vG); vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.30, 0.55, 0.15)); vec3 pale = vec3(0.72, 0.73, 0.70) * (0.52 + 2.3 * l) + (c - l) * 0.20, dark = vec3(l) * vec3(0.95, 0.42, 0.36) + c * vec3(0.42, 0.24, 0.22), sand = vec3(l * 1.55) * vec3(1.0, 0.80, 0.58) + c * 0.30 + vec3(0.035, 0.026, 0.016);
     float am = smoothstep(0.0, -0.26, vX) * uCo.z, dot_ = smoothstep(0.42, 0.62, l); c = mix(c, sand, (uCo.z - 0.85 * am) * e); c = mix(c, dark, min(0.9, uCo.y + 0.95 * am) * e * (1.0 - (0.8 - 0.6 * uCo.y) * dot_)); c = mix(c, vec3(0.72, 0.68, 0.60) * (0.30 + 2.6 * l), uSt * vSt * e * smoothstep(0.03, 0.16, l + 0.03 * sin(vX * 61.0))); c = mix(c, pale, uCo.x * e); float b = vX * 7.0 + uCo.w; c *= 1.0 - uCl * e * smoothstep(0.45, 0.95, sin(b)); c = mix(c, c * 1.35 + 0.03, 0.5 * smoothstep(0.35, 1.0, vEr)); { float g_ = dot(c, vec3(0.30, 0.55, 0.15)); c = mix(c, vec3(g_) * vec3(1.12, 0.98, 0.86), 0.42 * e); }   // skin browns: photographs of the animal are maroon to olive, never orange
- c *= 1.0 + 0.72 * min(vEr, 0.0) * smoothstep(0.40, 0.78, uCo.y); diffuseColor.rgb = c*(1.0-vCover); }`]   // the suckers lie in the bundle's own shade while it swims;
+ c *= 1.0 + 0.80 * min(vEr, 0.0) * smoothstep(0.26, 0.65, uCo.y); diffuseColor.rgb = c*(1.0-vCover); }`]   // the suckers lie in the bundle's own shade while it swims;
 export function octoU() { const t = new THREE.DataTexture(new Float32Array(NN * NA * 2 * 4), NN, NA * 2, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return { uCrown: {value:0}, uN: { value: t }, uB: { value: new THREE.Vector4() }, uC2: { value: new THREE.Vector4(0, 0, 0, 1) }, uW2: { value: -0.1 }, uCo: { value: new THREE.Vector4() }, uCl: { value: 0 }, uSt: { value: 0 } }; }
 // ---- what it does. h = { ground, solid (metres to rock or coral), others }
 const crawlRate=.72;
@@ -97,7 +98,15 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
   // Resting camouflage stays with the skin throughout a crawl.
   if (f.capture?.arms) {
     const b=f.capture.flight, packed=b?.packed||0, fan=b?.fan||0;
-    U.uCo.value.set(.43*fan,.18+.49*packed,.30-.23*packed,0);
+    // Pigment clears gradually. Keep the texture through the pale phase.
+    U.uCo.value.set(.24*fan,.18+.48*packed,.30-.23*packed,0);
+    U.uW2.value=.065+.11*fan-.14*packed;
+    U.uC2.value.y+=.055*Math.sin(2.8*f.w+.6)*f.g;
+    // Soft mantle follows a turn after the eye line has moved.
+    const turn=cl(wrap((f.lastLook??f.yaw)-f.yaw)/Math.max(.001,dt),-1,1);
+    f.lastLook=f.yaw;
+    f.sway=mix(f.sway||0,turn*.23+(f.balance||0)*.09,1-Math.exp(-dt*4));
+    U.uB.value.w+=f.sway;
     U.uCl.value=U.uSt.value=0;
     f.was=true; f.lift=0;
     return [pt,rl];
@@ -169,79 +178,123 @@ function strip(target, a, j, x, z, side, L) {
 }
 const nowPoint = new V3(), lastPoint = new V3();
 
-// The web rises with the eyes. Distal bends leave the sand later and
-// follow the wake. On approach the web cups the water, then the tips
-// find individual patches of sand before the weight comes back on.
+function softenBends(c,min,max,passes,gain) {
+  for(let pass=0;pass<passes;pass++) for(let i=0;i<NA;i++) {
+    // Alternate direction so the filter has no bias along the limb.
+    for(let j=min;j<=max;j++) {
+      const n=3*(i*NN+(pass%2 ? max+min-j:j));
+      for(let d=n;d<n+3;d++) c[d]+=gain*(c[d-3]+c[d+3]-2*c[d]);
+    }
+  }
+}
+
+// A turn travels outward along the arm. Lay out the landing fan in
+// moving water first. Only the last part of the descent is over a fixed
+// patch of sand. Steering directly to distant world points telescopes
+// the trailing arms through the crown as the animal passes over them.
 const floorRotation=new THREE.Euler(0,0,0,'YZX');
+const release=[.21,.11,.29,.04,.17,.34,.07,.24];
+const opening=[.03,.27,.11,.42,.25,.35,.18,0];
 function stream(f,b,s,h,dt,rs) {
   const L=f.K.len, c=s.c, time=b.time;
-  // Bury the first ring inside the head before lift. Keep it there
-  // until after touchdown. Only the free lengths trail in the water.
-  const seated=S(0,.32,time)*S(7.58,6.74,time);
+  const seated=S(0,.45,time)*S(7.49,6.4,time);
   const altitude=Math.max(0,f.pos.y-b.end.y);
   const grips=b.grips??=new Uint8Array(NA*NN);
+  const prev=b.wake??=c.slice();
+  const drift=b.arriving ? S(6.05,5.12,time) : 0;
+  const dx=(f.pos.x-b.end.x)*drift, dz=(f.pos.z-b.end.z)*drift;
   for(let i=0;i<NA;i++) {
     const cp=Math.cos(PH[i]), sp=Math.sin(PH[i]);
-    const delay=.12*(1-cp)+.07*sp;
-    // Open above the landing patch. Long arms can take weight sooner.
-    const reach=.24+.37*(LA[i]-.9)+.035*sp;
-    const ready=6.08+.18*cp-.09*sp;
-    const spreadOut=S(ready-1.38,ready,time);
-    v0.set(XC+.027-PIV,CY[0]+.003+cp*(BH[0]*.95-.022),sp*(BW[0]*.92-.023));
+    const reach=L*(.166+.08*(1-cp)*.5+.044*sp+.07*OF[i]);
+    const ready=5.81+opening[i];
+    const phase=i*2.46+b.start.yaw;
+    const delay=release[i]*.73;
+    // Bend the slender end back along a circular arc. Keep its
+    // contour length as it tucks under the thicker paired arms.
+    const fold=(2.24+.67*Math.sin(phase+2.4*time)-.48*b.wave[16])*b.packed;
+    const bendAt=12+(i%3);
+    const reachPerRing=(.54+.21*(LA[i]-1))/19;
+    let back=0, curl=0;
     for(let j=0;j<NN;j++) {
-      const t=t_(j), n=(i*NN+j)*3, lag=t*(.53+delay);
-      const free=S(1,7,j);
-      const sweep=S(.04+lag,1.02+lag,time)*(1-spreadOut);
-      const w=mix(seated,sweep,free);
-      const open=b.fan*(1-.15*cp);
-      const run=t*.56*(1+(LA[i]-1)*t);
-      const trail=S(.08,.65,run);
-      const spread=1-S(.32,1.92,time-lag*.38);
-      const r=mix(.061,.0031*armWidth[j]*rs+.008*t,S(0,.31,t));
-      const fan=.84*open+.75*spread;
-      const radius=r+run*fan;
-      // Curvature travels down the whole bundle with a delay, keeping
-      // neighbouring arms in order as the mantle refills.
-      const drop=trail*(.19+.028*Math.sin(3.1*(time-run))-.14*open);
-      A.set(v0.x-run*(1-.54*fan*fan),v0.y+cp*(radius-.061)-drop,
-        v0.z+sp*(radius-.061)+trail*(.038*Math.sin(1.8*(time-run))+b.drag));
-      // Taper back into the shared crown. A wide open edge here
-      // exposes the pale undersides of the arms around the eyes.
-      const root=1-S(0,4.8,j);
-      const r0=.014+.015*j;
+      const t=t_(j), n=(i*NN+j)*3, free=S(1,6,j);
+      const lag=t*(.49+delay);
+      const leave=S(.04+lag+.65*delay,1.14+lag+delay,time);
+      const spread=S(ready-1.84-.24*(1-t),ready-.22*(1-t),time);
+      const w=mix(seated,leave*(1-spread),free);
+      // Baron, 49-53 s. The arms close into a low oval in cross
+      // section. Each retains a little hook and lags behind a squeeze.
+      const run=t*(.54+.21*(LA[i]-1));
+      const trail=S(.14,1,t);
+      const flare=S(1.92+delay,.32+lag*.48,time);
+      const r=mix(.069,(.00355-.00052*b.packed)*armWidth[j]*rs+.012*t,S(.16,.51,t));
+      const radius=r+run*(.55+.22*sp)*flare;
+      const pulse=b.wave[j];
+      const tip=S(.59,1,t);
+      if(j>bendAt) {
+        const angle=fold*(j-bendAt-.5)/(19-bendAt);
+        back+=reachPerRing*(1-Math.cos(angle));
+        curl+=reachPerRing*Math.sin(angle);
+      }
+      const flex=trail*(.038*Math.sin(2.4*time-3*t)+.045*pulse);
+      const drop=trail*(.088+.02*Math.sin(1.9*time-2*t)) - flex;
+      const side=trail*(b.drag+.042*Math.sin(1.9*time-2.6*t));
+      A.set(XC+.027-PIV-run*(1-.27*flare*flare)+back,
+        CY[0]+.003+cp*radius*(1-.31*b.packed)-drop-curl*(.62+.28*cp),
+        sp*(radius*(1+.34*b.packed)+.024*tip*b.packed-.33*curl)+side+tip*.016*Math.sin(phase+time*2.1));
+      const root=1-S(.6,5.4,j), r0=.024+.014*j;
       A.x=mix(A.x,.17-PIV-.031*j,root);
       A.y=mix(A.y,CY[0]+.003+cp*r0,root);
       A.z=mix(A.z,sp*r0,root);
       A.multiplyScalar(L).applyQuaternion(q).add(f.pos);
-      c[n]=mix(c[n],A.x,w);
-      c[n+2]=mix(c[n+2],A.z,w);
+      // Carry the planned patch with the crown, then brake as the
+      // tips approach the sand. A downward arc spends the slack as
+      // a swept-back arm turns forward underneath the mantle.
+      const gx=c[n]+dx, gz=c[n+2]+dz;
+      const span=S(1,19,j), gap=altitude-reach*span;
+      const lift=gap>0 ? gap*S(0,.052,gap) : 0;
+      const bow=4*spread*(1-spread)*S(0,13,j);
+      const turn=Math.hypot(gx-A.x,gz-A.z);
+      const arc=bow*turn*(.32+.015*sp);
+      const floorY=c[n+1];
+      c[n]=mix(gx,A.x,w);
+      c[n+2]=mix(gz,A.z,w);
       const floor=h.ground(c[n],c[n+2])+at(HW,t)*rs*L*.96;
-      // Keep the lateral target fixed once the suckers arrive. Let
-      // the bend travel back towards the head as the load increases.
-      const span=S(0,18,j), gap=altitude-reach*span;
-      const arch=gap>0 ? gap*S(0,.064,gap) : 0;
-      const lift=spreadOut*free*arch;
-      c[n+1]=Math.max(floor,mix(c[n+1],A.y,w)+lift);
-      grips[i*NN+j]=spreadOut===1 && j>=7 && gap<.035 ? 1:0;
+      c[n+1]=Math.max(floor,mix(floorY,A.y,w)+spread*free*lift-arc);
+      grips[i*NN+j]=spread===1 && j>=7 && gap<.035 ? 1:0;
+      // Viscous drag increases along the taper. Release it before
+      // the first sucker takes weight, never filter a grip.
+      const tau=(.072+.038*delay)*S(3,19,j)*S(.12,.8,time)*S(6.17,5.43,time);
+      if(tau>0) for(let k=n;k<n+3;k++) c[k]=mix(c[k],prev[k],Math.exp(-dt/tau));
     }
   }
-  // During release and touchdown these spans can still cross. Carry
-  // their separation independently of the planted crawl underneath.
+  // Keep a free arm under tension while changing direction. Limit
+  // overall stretch along its curve, leaving the crown embedded and
+  // the end free to move. Fade before the first contact.
+  const tension=S(.67,1.18,time)*S(6.12,5.34,time);
+  for(let i=0;i<NA;i++) {
+    const start=i*NN*3;
+    let length=0;
+    for(let n=start+3;n<start+NN*3;n+=3)
+      length+=Math.hypot(c[n]-c[n-3],c[n+1]-c[n-2],c[n+2]-c[n-1]);
+    const rest=L*(.66+.19*(LA[i]-1));
+    const scale=tension*(cl(length,rest*.94,rest*1.07)/Math.max(length,.01)-1);
+    if(!scale) continue;
+    for(let j=2;j<NN;j++) {
+      const n=start+j*3;
+      for(let d=0;d<3;d++) c[n+d]+=scale*S(1,6,j)*(c[n+d]-c[start+d]);
+      c[n+1]=Math.max(c[n+1],h.ground(c[n],c[n+2])+at(HW,t_(j))*rs*L*.96);
+    }
+  }
+  softenBends(c,1,6,3,.25*S(.1,.56,time)*S(7.4,6.4,time));
+  prev.set(c);
   if(time>.04 && time<7.56) {
     const loose=b.loose??={c,arms:Array.from({length:NA},()=>({state:'free'})),planted:(a,j)=>grips[a*NN+j],water:true};
-    // The fine ends trail behind a turn. Ease the target before
-    // separation so drag never pulls a tip through a neighbouring arm.
-    const prev=loose.prev??=c.slice();
-    for(let n=0;n<c.length;n+=3) {
-      const j=(n/3)%NN;
-      const lag=.105*S(3,19,j)*S(.08,.65,time)*S(6.04,5.24,time);
-      if(lag>0) for(let k=n;k<n+3;k++) c[k]=mix(c[k],prev[k],Math.exp(-dt/lag));
-    }
-    prev.set(c);
+    // In full glide the arm skin has no ground bulge. Keep the
+    // conservative margin again wherever an arm can bear weight.
+    loose.packed=b.packed;
     contacts(loose,L*rs,dt,loose,h);
   }
 }
-
 // after the body has moved: place the mesh (the head is the point that is steered) and let the arms follow
 export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = f.g, pa = f.pa; q.setFromEuler(m.rotation); m.position.copy(p).sub(A.set(PIV * L, 0, 0).applyQuaternion(q)); qi.copy(q).invert(); let s = f.arm; if (!s || p.distanceTo(f.lp) > 0.5) { if (s && s.mask) { f.sm.material.alphaMap = s.soft; s.mask.dispose(); } s = f.arm = { height: new Float32Array(NA*NN), offset: new Float32Array(NN), c: new Float32Array(NA * NN * 3), q: new Float32Array(NA * NN * 3), d: new Float32Array(NA * NN * 3), vx: 0, vy: 0, vz: 0, a: Array.from({ length: NA }, (_, i) => ({ u: 1, d: 1, on: false })), fresh: true }; f.lp = new V3().copy(p); } { const e = Math.min(1, dt * 4), i = 1 / Math.max(dt, 1e-3); s.vx += (cl((p.x - f.lp.x) * i, -1, 1) - s.vx) * e; s.vy += (cl((p.y - f.lp.y) * i, -1, 1) - s.vy) * e; s.vz += (cl((p.z - f.lp.z) * i, -1, 1) - s.vz) * e; } f.lp.copy(p);
   xh.set(-Math.cos(f.yaw), 0, Math.sin(f.yaw)); zh.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); const L0 = mix(mix(0.52, 0.58, pa), 0.56, g), rs = Math.sqrt(0.6 / L0) * mix(mix(1.12, 1.08, pa), 1.42, g), op = 1 - (f.br_ || 0), sl = 0.55 + 0.45 * Math.sin(f.w * 1.1), side = cl((f.yr || 0) * 0.5, -0.25, 0.25) , D_ = f.U.uN.value.image.data; f.U.uC2.value.w = rs; s.delay = Math.max(0,(s.delay || 0)-dt); s.free = 3; for (const a of s.a) if (a.u < 1) s.free--;
@@ -249,10 +302,15 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
   // Plan contacts with resting widths. Otherwise expanding skin keeps
   // pushing the landing targets sideways after the suckers touch.
   const groundScale=flight?.arriving ? Math.sqrt(.6/.56)*1.42 : rs;
+  // Once clear of the departure site there is no remaining patch
+  // to solve. On approach the new patch only needs solving once it
+  // exists, and the same cached positions must survive touchdown.
+  const clear=flight && !flight.arriving && flight.time>2.21;
+  const skipFloor=crown && (clear || flight?.patch);
   if(flight) q.setFromEuler(floorRotation.set(0,flight.yaw,flight.pitch));
   // Ease out the wider crown as the animal leaves the floor.
   f.U.uCrown.value = crown ? 1 : Math.max(0,f.U.uCrown.value-3*dt);
-  for (let i = 0; i < NA; i++) { const a = s.a[i], Ls = L0 * LA[i], ln = Ls * L / (NN - 1), cp = Math.cos(PH[i]), sp = Math.sin(PH[i]), dr_ = OF[i] + 0.06 * Math.sin(f.w * 0.37 + i * 1.9), o = i * NN * 3, c = s.c; v0.set(XC + 0.018 - PIV, CY[0] + 0.003 + cp * (BH[0] * 0.95 - 0.030), sp * (BW[0] * 0.92 - 0.031)).multiplyScalar(L).applyQuaternion(q).add(p); rd.set(0, cp, sp).applyQuaternion(q); bk.set(-1, 0, 0).applyQuaternion(q);
+  if(!skipFloor) for (let i = 0; i < NA; i++) { const a = s.a[i], Ls = L0 * LA[i], ln = Ls * L / (NN - 1), cp = Math.cos(PH[i]), sp = Math.sin(PH[i]), dr_ = OF[i] + 0.06 * Math.sin(f.w * 0.37 + i * 1.9), o = i * NN * 3, c = s.c; v0.set(XC + 0.018 - PIV, CY[0] + 0.003 + cp * (BH[0] * 0.95 - 0.030), sp * (BW[0] * 0.92 - 0.031)).multiplyScalar(L).applyQuaternion(q).add(p); rd.set(0, cp, sp).applyQuaternion(q); bk.set(-1, 0, 0).applyQuaternion(q);
     if (f.capture) {
       if(flight) v0.sub(p).add(flight.ground);
       if (crown) {
@@ -328,9 +386,12 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
   }
   if (crown) {
     if(flight?.patch) s.c.set(flight.patch);
-    else {
+    else if(!clear) {
+      // Distribute the shoulder bend across the broad web. The strip
+      // at rings 8-10 still belongs exclusively to the grip solver.
+      softenBends(s.c,1,4,3,.27);
       contacts(s,L*groundScale,dt*(f.capture.crawlRate??crawlRate),f.capture,h);
-      if(flight?.time>=5.45) flight.patch=s.c.slice();
+      if(flight?.time>=4.62) flight.patch=s.c.slice();
     }
     if(flight) {
       q.setFromEuler(m.rotation);
@@ -381,7 +442,7 @@ function contacts(s,scale,dt,motion,h) {
     // mobility every frame dropped the deflection in a few ticks.
     const w=carry*(mobility && landing && pad ? Math.exp(-dt*20*(1-weight)) : mobility);
     for(let d=n;d<n+3;d++) c[d]+=shift[d]*w;
-    radius[i]=scale*(.001*armWidth[j]*1.41+.0015);
+    radius[i]=scale*(.001*armWidth[j]*(1.41-.18*(motion.packed||0))+.0015);
     floor[i]=h.ground(c[n],c[n+2])+scale*at(HW,t_(j))*.96;
   }
   // Broad phase: expanded boxes of tapered spans, not just joint centres.
