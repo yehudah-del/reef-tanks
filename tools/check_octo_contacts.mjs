@@ -23,7 +23,8 @@ try {
     f.arm=null;
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
-    let rootRadius=0, duration=0;
+    let rootRadius=0, duration=0, landingSlip=0;
+    const patches=new Map(), tips=new Set();
     let peakTip=0, peakArm=0, previous;
     const supported=new Set(), settled=new Set();
     let slip=0, held=0, deep=0, worst=1, worstFrame=0;
@@ -33,7 +34,9 @@ try {
       if(flying&&!airborne) flights++;
       if(!flying&&airborne) {
         landings++;
-        if(duration<9 || duration>12) throw Error('unexpected swim duration '+duration);
+        if(tips.size!==8) throw Error('incomplete landing');
+        patches.clear(); tips.clear();
+        if(duration<7 || duration>8.5) throw Error('unexpected swim duration '+duration);
         duration=0;
       }
       if(flying) duration+=1/30;
@@ -48,6 +51,18 @@ try {
         const distance=Math.hypot(tex[n]-.17,tex[n+1],tex[n+2]);
         rootRadius=Math.max(rootRadius,distance);
         if(distance>.085) throw Error('detached arm '+a+' at frame '+frame);
+      }
+      // Track each sucker against the sand independently of the
+      // solver's own grip flags. A moving target can still report zero
+      // error relative to itself while sliding along the bottom.
+      if(f.md==='touchdown') for(let a=0;a<8;a++) for(let j=7;j<20;j++) {
+        const n=3*(20*a+j), x=c[n], z=c[n+2];
+        const radius=widths[j]*.001*f.U.uC2.value.w*f.K.len;
+        if(c[n+1]-BIGS.gnd(x,z)>.94*radius+.003) continue;
+        if(j===19) tips.add(a);
+        if(!patches.has(n)) patches.set(n,[x,z]);
+        const [px,pz]=patches.get(n);
+        landingSlip=Math.max(landingSlip,Math.hypot(x-px,z-pz));
       }
       // Check the positions sent to the skin, after all collision passes.
       if(previous&&!flying) for(let i=0;i<160;i++) {
@@ -103,10 +118,11 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {flights,landings,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {flights,landings,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
+  assert(result.landingSlip<.001,'sliding on touchdown');
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
   assert(result.settled>=2,'loose arms should rise and settle after crossings');
   assert(result.deep===0,'deep arm intersection');

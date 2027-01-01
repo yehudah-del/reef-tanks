@@ -19,7 +19,7 @@ function crossing(f,trip) {
   const jets=[.34,1.36,2.25,3.43,4.44];
   const power=[.93,1,.88,.95,.61];
   return {time:0,start:{x,z,yaw},end,ground:f.pos.clone(),jets,power,
-    rate:.73+.04*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
+    rate:1+.075*Math.sin(trip*2.1),height:.80+.09*Math.cos(1.4*trip)};
 }
 
 function swim(f,b) {
@@ -58,6 +58,7 @@ export function traveller(early=false) {
   let walk=crawl(), wait=early?1.65:11, trip=0;
   return {
     flightMode:true,
+    crawlRate:.48,
     get arms(){return walk.arms;},
     sample:(i,j)=>walk.sample(i,j),
     planted:(i,j)=>walk.planted(i,j),
@@ -66,7 +67,7 @@ export function traveller(early=false) {
       f.fr=0;
       if(!this.flight) {
         // Finish the current push without committing a new grip before departure.
-        walk.advance(f,dt*.72,h,trip>0 && wait<1.8);
+        walk.advance(f,dt*this.crawlRate,h,trip>0 && wait<2.7);
         wait-=dt;
         f.md='crawl';
         if(wait>0&&!launch) return;

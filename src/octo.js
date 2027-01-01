@@ -177,15 +177,21 @@ function stream(f,b,s,h,dt,rs) {
   const L=f.K.len, c=s.c, time=b.time;
   // Bury the first ring inside the head before lift. Keep it there
   // until after touchdown. Only the free lengths trail in the water.
-  const seated=S(0,.32,time)*S(7.62,7.24,time);
+  const seated=S(0,.32,time)*S(7.58,6.74,time);
+  const altitude=Math.max(0,f.pos.y-b.end.y);
+  const grips=b.grips??=new Uint8Array(NA*NN);
   for(let i=0;i<NA;i++) {
     const cp=Math.cos(PH[i]), sp=Math.sin(PH[i]);
     const delay=.12*(1-cp)+.07*sp;
+    // Open above the landing patch. Long arms can take weight sooner.
+    const reach=.24+.37*(LA[i]-.9)+.035*sp;
+    const ready=6.08+.18*cp-.09*sp;
+    const spreadOut=S(ready-1.38,ready,time);
     v0.set(XC+.027-PIV,CY[0]+.003+cp*(BH[0]*.95-.022),sp*(BW[0]*.92-.023));
     for(let j=0;j<NN;j++) {
       const t=t_(j), n=(i*NN+j)*3, lag=t*(.53+delay);
       const free=S(1,7,j);
-      const sweep=S(.04+lag,1.02+lag,time)*S(7.49-.32*t+delay*.25,5.95-.34*t,time);
+      const sweep=S(.04+lag,1.02+lag,time)*(1-spreadOut);
       const w=mix(seated,sweep,free);
       const open=b.fan*(1-.15*cp);
       const run=t*.56*(1+(LA[i]-1)*t);
@@ -210,19 +216,25 @@ function stream(f,b,s,h,dt,rs) {
       c[n]=mix(c[n],A.x,w);
       c[n+2]=mix(c[n+2],A.z,w);
       const floor=h.ground(c[n],c[n+2])+at(HW,t)*rs*L*.96;
-      c[n+1]=Math.max(floor,mix(c[n+1],A.y,w));
+      // Keep the lateral target fixed once the suckers arrive. Let
+      // the bend travel back towards the head as the load increases.
+      const span=S(0,18,j), gap=altitude-reach*span;
+      const arch=gap>0 ? gap*S(0,.064,gap) : 0;
+      const lift=spreadOut*free*arch;
+      c[n+1]=Math.max(floor,mix(c[n+1],A.y,w)+lift);
+      grips[i*NN+j]=spreadOut===1 && j>=7 && gap<.035 ? 1:0;
     }
   }
   // During release and touchdown these spans can still cross. Carry
   // their separation independently of the planted crawl underneath.
   if(time>.04 && time<7.56) {
-    const loose=b.loose??={c,arms:Array.from({length:NA},()=>({state:'free'})),planted:()=>false,water:true};
+    const loose=b.loose??={c,arms:Array.from({length:NA},()=>({state:'free'})),planted:(a,j)=>grips[a*NN+j],water:true};
     // The fine ends trail behind a turn. Ease the target before
     // separation so drag never pulls a tip through a neighbouring arm.
     const prev=loose.prev??=c.slice();
     for(let n=0;n<c.length;n+=3) {
       const j=(n/3)%NN;
-      const lag=.105*S(3,19,j)*S(.08,.65,time)*S(7.48,6.67,time);
+      const lag=.105*S(3,19,j)*S(.08,.65,time)*S(6.04,5.24,time);
       if(lag>0) for(let k=n;k<n+3;k++) c[k]=mix(c[k],prev[k],Math.exp(-dt/lag));
     }
     prev.set(c);
@@ -234,6 +246,9 @@ function stream(f,b,s,h,dt,rs) {
 export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = f.g, pa = f.pa; q.setFromEuler(m.rotation); m.position.copy(p).sub(A.set(PIV * L, 0, 0).applyQuaternion(q)); qi.copy(q).invert(); let s = f.arm; if (!s || p.distanceTo(f.lp) > 0.5) { if (s && s.mask) { f.sm.material.alphaMap = s.soft; s.mask.dispose(); } s = f.arm = { height: new Float32Array(NA*NN), offset: new Float32Array(NN), c: new Float32Array(NA * NN * 3), q: new Float32Array(NA * NN * 3), d: new Float32Array(NA * NN * 3), vx: 0, vy: 0, vz: 0, a: Array.from({ length: NA }, (_, i) => ({ u: 1, d: 1, on: false })), fresh: true }; f.lp = new V3().copy(p); } { const e = Math.min(1, dt * 4), i = 1 / Math.max(dt, 1e-3); s.vx += (cl((p.x - f.lp.x) * i, -1, 1) - s.vx) * e; s.vy += (cl((p.y - f.lp.y) * i, -1, 1) - s.vy) * e; s.vz += (cl((p.z - f.lp.z) * i, -1, 1) - s.vz) * e; } f.lp.copy(p);
   xh.set(-Math.cos(f.yaw), 0, Math.sin(f.yaw)); zh.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); const L0 = mix(mix(0.52, 0.58, pa), 0.56, g), rs = Math.sqrt(0.6 / L0) * mix(mix(1.12, 1.08, pa), 1.42, g), op = 1 - (f.br_ || 0), sl = 0.55 + 0.45 * Math.sin(f.w * 1.1), side = cl((f.yr || 0) * 0.5, -0.25, 0.25) , D_ = f.U.uN.value.image.data; f.U.uC2.value.w = rs; s.delay = Math.max(0,(s.delay || 0)-dt); s.free = 3; for (const a of s.a) if (a.u < 1) s.free--;
   const crown = !!f.capture?.arms, flight=f.capture?.flight;
+  // Plan contacts with resting widths. Otherwise expanding skin keeps
+  // pushing the landing targets sideways after the suckers touch.
+  const groundScale=flight?.arriving ? Math.sqrt(.6/.56)*1.42 : rs;
   if(flight) q.setFromEuler(floorRotation.set(0,flight.yaw,flight.pitch));
   // Ease out the wider crown as the animal leaves the floor.
   f.U.uCrown.value = crown ? 1 : Math.max(0,f.U.uCrown.value-3*dt);
@@ -255,7 +270,7 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
         const run = crown ? L*j*(.012+.024*cp) : 0;
         const flare = crown ? L*j*.019 : 0;
         const x = mix(v0.x+run*bk.x+flare*rd.x,track.x,blend), z = mix(v0.z+run*bk.z+flare*rd.z,track.z,blend);
-        const floor = h.ground(x,z) + at(HW,t_(j))*rs*L*(crown ? .96 : .86);
+        const floor = h.ground(x,z) + at(HW,t_(j))*groundScale*L*(crown ? .96 : .86);
         c[n] = x;
         const height = v0.y + run*bk.y + flare*rd.y;
         c[n+1] = mix(crown ? Math.max(floor,height) : height,
@@ -312,7 +327,11 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
     }
   }
   if (crown) {
-    contacts(s,L*rs,dt*crawlRate,f.capture,h);
+    if(flight?.patch) s.c.set(flight.patch);
+    else {
+      contacts(s,L*groundScale,dt*(f.capture.crawlRate??crawlRate),f.capture,h);
+      if(flight?.time>=5.45) flight.patch=s.c.slice();
+    }
     if(flight) {
       q.setFromEuler(m.rotation);
       stream(f,flight,s,h,dt,rs);
