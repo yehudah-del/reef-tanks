@@ -1,10 +1,10 @@
 # Status (rewrite in place; this is not a diary)
 
 ## Now
-- Day octopus in Assets only. When an arm passes underneath, the upper arm now bends across several sections and settles after it passes. Grips remain planted. Leave room under descending grips. No tank or camera edits. Awaiting the owner's verdict.
-- Review big.html?kind=octo&orbit=1. Watch from the side around 6 and 8 seconds, then check the crowded turn around 44 seconds. Frighten exits the crawl. The earlier &capture=film replay is separate.
-- Run node tools/check_octo.mjs for grip spacing and movement. Run node tools/check_octo_contacts.mjs with Playwright for recoil, colour, crossings and loose sections rising and settling in the viewer. The tests sample curves and widths. They cannot guarantee separation of every skin triangle or judge how natural the movement looks.
-- Compared with the underside film from Levy et al. in motion. Checked one minute of arm paths at 24, 30 and 60 Hz. No deep overlaps by the sampled test in those runs. The full site check passed both tanks at computer and phone size and stalled on a separate coral card. Same model and textures. No physical iPhone or Quadro P620 test.
+- Day octopus in Assets only. The owner approved the crawl. It now leads with the mantle, jets and glides, opens the arms to brake, settles and crawls again. No tank or camera changes. Awaiting the owner's verdict on swimming and landing.
+- Review big.html?kind=octo&orbit=1&swim=1 for early takeoff. The regular card starts with 11 seconds of crawling. Frighten starts a swim from the floor. Keep &oneArm=1 and &capture=film for separate studies.
+- Compared side and overhead sequences with Baron's Red Sea film. Run node tools/check_octo.mjs and node tools/check_octo_contacts.mjs for crawling. Add --swim to the second command for repeated landings. The 80-second viewer test recorded four landings and no deep overlaps in sampled arm curves. This does not test every skin triangle.
+- Assets octopus checked on desktop and simulated phone. The full tank run was interrupted. No physical iPhone test.
 - 2026-12-30: first plain-HTML copy of all three pages, the same versions the owner was using that day. All three open without errors at computer and phone size (simulated phone, not a real iPhone).
 - The owner's earlier private pages are separate copies. Changes here do not reach them.
 

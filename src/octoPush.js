@@ -33,7 +33,7 @@ function arm(i) {
 
 // The neural command is a change of resting length. Only a load-bearing
 // patch of suckers can convert the length error into a reaction on the body.
-export function crawl({single=false, adhesion=true, seed=391}={}) {
+export function crawl({single=false, adhesion=true, seed=391, origin}={}) {
   const random = () => (seed=seed*16807%2147483647)/2147483647;
   const arms=Array.from({length:8},(_,i)=>arm(i));
   // Tissue follows the muscle path. Beyond the last sucker in the
@@ -51,18 +51,23 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
       q.lift+=(p.lift-q.lift)*follow;
     }
   }
-  let x=0,z=1.45,yaw=single?0:1.32,vx=0,vz=0,elapsed=0,delay=0,clock=0;
+  let x=origin?.x??0,z=origin?.z??1.45,yaw=origin?.yaw??(single?0:1.32),vx=0,vz=0,elapsed=0,delay=0,clock=0;
   let gaze=yaw,turn=0,started=false,nextProbe=.3,nextLook=2.1,tone=0;
   for(const a of arms) a.angle+=yaw;
 
   function begin(a,state,duration) {
     a.state=state; a.time=0; a.duration=duration;
   }
-  function choose(L) {
+  // After a swim, explore an arc beside the landing patch. Starting a
+  // tight turn back to the tank centre immediately can trap a grip.
+  const bearing=yaw-1.32;
+  const cx=origin ? x-1.45*Math.sin(bearing) : 0;
+  const cz=origin ? z-1.45*Math.cos(bearing) : 0;
+  function choose(L,release) {
     // The direction of travel biases which arm takes the load. Facing
     // stays fixed on a bearing between looks (Levy et al., movies S1/S2).
-    const radius=Math.hypot(x,z);
-    const dir=Math.atan2(x,z)-Math.atan(2.4*(radius-1.45));
+    const radius=Math.hypot(x-cx,z-cz);
+    const dir=Math.atan2(x-cx,z-cz)-Math.atan(2.4*(radius-1.45));
     if(!single && clock>=nextLook) {
       gaze+=wrap(dir+Math.PI*(random()-.5)*1.7-gaze);
       nextLook=clock+2.7+4.4*random();
@@ -85,7 +90,7 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     // A new arm must gather and land BEFORE the current push ends.
     // Estimate how much extension remains, including arms preparing to grip.
     delay-=step;
-    if(delay>0) return;
+    if(release || delay>0) return;
     let reserve=0;
     for(const a of arms) {
       if(a.state==='shorten'||a.state==='settle') reserve+=1;
@@ -327,13 +332,13 @@ export function crawl({single=false, adhesion=true, seed=391}={}) {
     arms,
     sample:(i,j)=>j>grip+2?skin[i][j]:arms[i].points[j],
     planted:(i,j)=>j>=grip && j<grip+arms[i].pins.length,
-    advance(f,dt,h) {
+    advance(f,dt,h,release=false) {
       const L=f.K.len;
       if(!started) {for(const a of arms) { shape(a,L,true); settleSkin(a,true); }started=true;}
       elapsed+=dt;
       while(elapsed+1e-10>=step) {
         elapsed-=step;clock+=step;
-        choose(L);
+        choose(L,release);
         for(const a of arms) drive(a,L);
         // Let the body carry momentum through the change of support.
         const drag=Math.exp(-step*(1.9+3*Math.hypot(vx,vz)));

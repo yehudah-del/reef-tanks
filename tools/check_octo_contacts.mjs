@@ -5,6 +5,8 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {serve} from './serve.mjs';
 
+// Add --swim to test repeated flights, landings and resumed grips.
+const swim=process.argv.includes('--swim');
 const server=await serve(0);
 let browser;
 try {
@@ -12,23 +14,29 @@ try {
   const page=await browser.newPage({viewport:{width:480,height:320}});
   await page.goto('http://127.0.0.1:'+server.address().port+'/big.html?kind=octo&orbit=1');
   await page.waitForFunction(()=>window.ten?.isReady(),null,{timeout:120000});
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(async(swim)=>{
     ten.renderer.setAnimationLoop(null);
     const {crawl}=await import('/src/octoPush.js');
     const f=BIGS.all[0], far=new ten.THREE.Vector3(0,90,0);
-    f.capture=crawl();
+    f.capture=swim ? (await import('/src/octoFlight.js')).traveller(true) : crawl();
+    let flights=0,landings=0,high=0,airborne=false;
     f.arm=null;
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
     let peakTip=0, peakArm=0, previous;
     const supported=new Set(), settled=new Set();
     let slip=0, held=0, deep=0, worst=1, worstFrame=0;
-    for(let frame=0;frame<1800;frame++) {
+    for(let frame=0;frame<(swim?2400:1800);frame++) {
       BIGS.step(1/30,far);
+      const flying=!!f.capture.flight;
+      if(flying&&!airborne) flights++;
+      if(!flying&&airborne) landings++;
+      airborne=flying;
+      high=Math.max(high,f.pos.y-BIGS.gnd(f.pos.x,f.pos.z));
       const c=f.arm.c, tex=f.U.uN.value.image.data;
       if(!tex.every(Number.isFinite)) throw Error('invalid arm at frame '+frame);
       // Check the positions sent to the skin, after all collision passes.
-      if(previous) for(let i=0;i<160;i++) {
+      if(previous&&!flying) for(let i=0;i<160;i++) {
         const n=3*i;
         const speed=30*Math.hypot(c[n]-previous[n],c[n+1]-previous[n+1],c[n+2]-previous[n+2]);
         if(i%20===19) peakTip=Math.max(peakTip,speed);
@@ -36,7 +44,7 @@ try {
       }
       // Compare the rendered curve with its unloaded path. Check for
       // an arch and a subsequent release on the same loose section.
-      for(let i=0;i<160;i++) {
+      if(!flying) for(let i=0;i<160;i++) {
         const j=i%20, a=Math.floor(i/20);
         if(j<11) continue;
         const y=3*i+1;
@@ -46,10 +54,10 @@ try {
         if(supported.has(i) && rise<.001) settled.add(a);
       }
       previous=c.slice();
-      if(f.U.uCl.value!==0 || f.U.uCo.value.x!==0) throw Error('unexpected crawl colour change');
+      if(f.U.uCl.value!==0 || (!flying && f.U.uCo.value.x!==0)) throw Error('unexpected crawl colour change');
       for(const arm of f.capture.arms) {
         const a=arm.i, row=rows[a];
-        arm.pins.forEach((pin,k)=>{
+        if(!flying) arm.pins.forEach((pin,k)=>{
           const n=(20*a+8+k)*3;
           slip=Math.max(slip,Math.hypot(c[n]-pin.x,c[n+2]-pin.z));
           held++;
@@ -81,9 +89,10 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
-  });
+    return {flights,landings,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+  },swim);
   console.log(result);
+  if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
   assert(result.settled>=2,'loose arms should rise and settle after crossings');
   assert(result.deep===0,'deep arm intersection');

@@ -9,7 +9,8 @@ export async function tenFish({ scene, renderer, camera, Q }) { const one = Q.ge
   if (one === 'octo' && Q.has('orbit') && Q.get('capture') !== '0') {
     all[0].capture = Q.get('capture') === 'film'
       ? (await import('./octoReplay.js')).replay()
-      : (await import('./octoPush.js')).crawl({ single: Q.has('oneArm') });
+      : Q.has('oneArm') ? (await import('./octoPush.js')).crawl({single:true})
+      : (await import('./octoFlight.js')).traveller(Q.has('swim'));
   }
   if (Q.has('orbit')) { const f = all[0], N = one === 'ray' ? 0.86 : f.size * 0.8, p = new THREE.Vector3(); stage({ size: N, get pos() { p.copy(f.pos); p.y -= N * 0.3; return p; }, get yaw() { return f.yaw; }, scare: () => f.scare() }, [0.75, 0.3]); }
   return { step, FS: { groups, all }, st: {} }; }

@@ -62,18 +62,18 @@ export function octoU() { const t = new THREE.DataTexture(new Float32Array(NN * 
 const crawlRate=.72;
 export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.pos; if (!f.md) { f.md = 'swim'; f.mt = 5 + R() * 9; f.g = 0; f.pa = 0; f.ph = 0; f.cl = new Float32Array(4); f.bo = 0; } const G = (x, z) => h.ground(x, z), sitH = 0.171 * L; f.mt -= dt; f.own = f.md !== 'swim'; let pt = ps * 0.8 + 0.05, rl = -f.yr * 0.6, gw = 0, pw = 0, bend = 0, k = 0; f.pk = 1.2;
   const okAt = (x, z, m) => { for (let i = 0; i < 17; i++) { const q = i ? (i < 9 ? m : m * 0.5) : 0, a = i * 0.785, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, y = G(X, Z); if (Math.abs(y - G(x, z)) > 0.16 || h.solid(T.set(X, y + 0.14, Z)) < 0.11 || (i < 9 && (h.solid(T.set(X, y + 0.42, Z)) < 0.30 || h.solid(T.set(X, y + 0.06, Z)) < 0.10))) return false; } return !h.low().some((o) => Math.hypot(o.x - x, o.z - z) < m + 0.15 + (o.r || 0)); };   // open, fairly level sand all round
-  if (f.capture && f.fr > .9) {
+  if (f.capture && !f.capture.flightMode && f.fr > .9) {
     f.capture = null;
     f.md = 'lift';
     f.mt = 1.5;
   }
   if (f.capture) {
     if (!f.was) { f.was = true; f.st = f.w-3; f.look = .45; }
-    f.capture.advance(f,f.capture.arms ? dt*crawlRate : dt,h);
-    f.md = 'crawl';
+    f.capture.advance(f,f.capture.arms && !f.capture.flightMode ? dt*crawlRate : dt,h);
+    if (!f.capture.flightMode) f.md = 'crawl';
     pt = f.pitch;
     rl = 0;
-    k = 1;
+    k = f.g;
     bend = f.bo;
   }
   else if (f.md === 'swim') { // jet: a squeeze, then a glide
@@ -90,13 +90,14 @@ export function octoMove(f, dt, ps, h, cam) { const K = f.K, L = K.len, p = f.po
     k = 1; pt = (31 + 3*(f.cv || 0)/.14)*D;
     bend = (-66 - 6*(f.cv || 0)/.14)*D; rl = .22*f.yr; f.pk = 1.8; f.sq = 0; if (f.mt < 0 || f.fr > 0.9) { if (f.fr > 0.9 || --f.n <= 0) { f.md = 'lift'; f.mt = 1.5; } else { f.md = go ? 'sit' : 'crawl'; if (go && R() < 0.6) f.wo = 4.2;   /* throws its web over a spot and feels under it: the day octopus' way of hunting (Forsythe & Hanlon 1997) */
  f.mt = 7 + R() * 8; } } }
-  else if (f.md === 'lift') { const u = 1 - f.mt / 1.5; f.V += (0.34 - f.V) * Math.min(1, dt * 2.5); let fw = 1; for (const a of [0.35, 0.7]) fw = Math.min(fw, S(0.22, 0.45, h.solid(T.set(p.x + Math.cos(f.yaw) * a, p.y + 0.25, p.z - Math.sin(f.yaw) * a)))); f.fw = (f.fw === undefined || u < 0.05 ? fw : f.fw + (fw - f.fw) * Math.min(1, dt * 6)); p.x += Math.cos(f.yaw) * f.V * 0.75 * f.fw * dt; p.z -= Math.sin(f.yaw) * f.V * 0.75 * f.fw * dt; p.y += f.V * 0.95 * dt; /* straight up where the way back is not open */ f.vy = f.V * 0.6; f.sv = f.speed = f.V; pt = mix(50, 24, u) * D; bend = mix(-52, -26, u) * D; /* the mantle levels first, the arms still hang */ f.pk = 3.4; f.sq = Math.sin(Math.min(1, u * 1.6) * Math.PI); k = S(0.75, 0.05, u); pw = 0.25 * S(1, 0.2, u); f.yr *= Math.exp(-dt * 2); if (h.solid(T.set(p.x + Math.cos(f.yaw) * 0.4, p.y, p.z - Math.sin(f.yaw) * 0.4)) < Math.min(0.35, (p.y - G(p.x, p.z)) * 0.6)) f.V *= 0.9; if (f.mt < 0) { if (f.fw < 0.6 && p.y - G(p.x, p.z) < K.hi) f.mt = 0.15; else { f.md = 'swim'; f.mt = 13 + R() * 14; f.goal = null; f.jt = 0.5; } } }
+  else if (!f.capture && f.md === 'lift') { const u = 1 - f.mt / 1.5; f.V += (0.34 - f.V) * Math.min(1, dt * 2.5); let fw = 1; for (const a of [0.35, 0.7]) fw = Math.min(fw, S(0.22, 0.45, h.solid(T.set(p.x + Math.cos(f.yaw) * a, p.y + 0.25, p.z - Math.sin(f.yaw) * a)))); f.fw = (f.fw === undefined || u < 0.05 ? fw : f.fw + (fw - f.fw) * Math.min(1, dt * 6)); p.x += Math.cos(f.yaw) * f.V * 0.75 * f.fw * dt; p.z -= Math.sin(f.yaw) * f.V * 0.75 * f.fw * dt; p.y += f.V * 0.95 * dt; /* straight up where the way back is not open */ f.vy = f.V * 0.6; f.sv = f.speed = f.V; pt = mix(50, 24, u) * D; bend = mix(-52, -26, u) * D; /* the mantle levels first, the arms still hang */ f.pk = 3.4; f.sq = Math.sin(Math.min(1, u * 1.6) * Math.PI); k = S(0.75, 0.05, u); pw = 0.25 * S(1, 0.2, u); f.yr *= Math.exp(-dt * 2); if (h.solid(T.set(p.x + Math.cos(f.yaw) * 0.4, p.y, p.z - Math.sin(f.yaw) * 0.4)) < Math.min(0.35, (p.y - G(p.x, p.z)) * 0.6)) f.V *= 0.9; if (f.mt < 0) { if (f.fw < 0.6 && p.y - G(p.x, p.z) < K.hi) f.mt = 0.15; else { f.md = 'swim'; f.mt = 13 + R() * 14; f.goal = null; f.jt = 0.5; } } }
   f.g += (k - f.g) * Math.min(1, dt * 5); f.pa += (pw - f.pa) * Math.min(1, dt * 3); f.bo += (bend - f.bo) * Math.min(1, dt * f.pk);
   const U = f.U, on = f.md === 'sit' || f.md === 'crawl', br = on ? 0.04 * Math.sin(f.w * 3.6) : f.md === 'land' ? -0.03 : -0.08 - 0.30 * (f.sq || 0); f.br_ = (f.br_ || 0) + ((f.sq || 0) - (f.br_ || 0)) * Math.min(1, dt * 5); f.br = (f.br || 0) + (br - (f.br || 0)) * Math.min(1, dt * 13); U.uB.value.set(f.bo, f.br, -f.pitch, 0.10 * Math.sin(f.w * 1.8) - 0.25 * f.g); f.up = (f.up || 0) + ((on ? 1 : f.pa * 0.4) - (f.up || 0)) * Math.min(1, dt * 1.3); U.uC2.value.set(f.up, -0.32 * f.g, 0.16 * Math.sin(f.w * 3.6 + 1), 1); U.uW2.value = mix(mix(-0.10 - 0.05 * (f.sq || 0), 0.22, f.pa), 0.11 + 0.16 * (on ? f.wh || 0 : 0), f.g);
   // colour: white on landing and when frightened; dark red under way; sandy and mottled once it has settled; while it crawls a dark cloud runs down its body
   // Resting camouflage stays with the skin throughout a crawl.
   if (f.capture?.arms) {
-    U.uCo.value.set(0,.18,.30,0);
+    const b=f.capture.flight, packed=b?.packed||0, fan=b?.fan||0;
+    U.uCo.value.set(.43*fan,.18+.49*packed,.30-.23*packed,0);
     U.uCl.value=U.uSt.value=0;
     f.was=true; f.lift=0;
     return [pt,rl];
@@ -168,14 +169,65 @@ function strip(target, a, j, x, z, side, L) {
 }
 const nowPoint = new V3(), lastPoint = new V3();
 
+// The web rises with the eyes. Distal bends leave the sand later and
+// follow the wake. On approach the web cups the water, then the tips
+// find individual patches of sand before the weight comes back on.
+const floorRotation=new THREE.Euler(0,0,0,'YZX');
+function stream(f,b,s,h,dt,rs) {
+  const L=f.K.len, c=s.c, time=b.time;
+  for(let i=0;i<NA;i++) {
+    const cp=Math.cos(PH[i]), sp=Math.sin(PH[i]);
+    const delay=.12*(1-cp)+.07*sp;
+    v0.set(XC+.027-PIV,CY[0]+.003+cp*(BH[0]*.95-.022),sp*(BW[0]*.92-.023));
+    for(let j=0;j<NN;j++) {
+      const t=t_(j), n=(i*NN+j)*3, lag=t*(.53+delay);
+      const w=S(.04+lag,1.02+lag,time)*S(7.49-.32*t+delay*.25,5.95-.34*t,time);
+      const open=b.fan*(1-.15*cp);
+      const run=t*.56*(1+(LA[i]-1)*t);
+      const trail=S(.08,.65,run);
+      const spread=1-S(.32,1.92,time-lag*.38);
+      const r=mix(.061,.0031*armWidth[j]*rs+.008*t,S(0,.31,t));
+      const fan=.84*open+.75*spread;
+      const radius=r+run*fan;
+      // Curvature travels down the whole bundle with a delay, keeping
+      // neighbouring arms in order as the mantle refills.
+      const drop=trail*(.19+.028*Math.sin(3.1*(time-run))-.14*open);
+      A.set(v0.x-run*(1-.54*fan*fan),v0.y+cp*(radius-.061)-drop,
+        v0.z+sp*(radius-.061)+trail*(.038*Math.sin(1.8*(time-run))+b.drag));
+      A.multiplyScalar(L).applyQuaternion(q).add(f.pos);
+      c[n]=mix(c[n],A.x,w);
+      c[n+2]=mix(c[n+2],A.z,w);
+      const floor=h.ground(c[n],c[n+2])+at(HW,t)*rs*L*.96;
+      c[n+1]=Math.max(floor,mix(c[n+1],A.y,w));
+    }
+  }
+  // During release and touchdown these spans can still cross. Carry
+  // their separation independently of the planted crawl underneath.
+  if(time>.04 && time<7.56) {
+    const loose=b.loose??={c,arms:Array.from({length:NA},()=>({state:'free'})),planted:()=>false,water:true};
+    // The fine ends trail behind a turn. Ease the target before
+    // separation so drag never pulls a tip through a neighbouring arm.
+    const prev=loose.prev??=c.slice();
+    for(let n=0;n<c.length;n+=3) {
+      const j=(n/3)%NN;
+      const lag=.105*S(3,19,j)*S(.08,.65,time)*S(7.48,6.67,time);
+      if(lag>0) for(let k=n;k<n+3;k++) c[k]=mix(c[k],prev[k],Math.exp(-dt/lag));
+    }
+    prev.set(c);
+    contacts(loose,L*rs,dt,loose,h);
+  }
+}
+
 // after the body has moved: place the mesh (the head is the point that is steered) and let the arms follow
 export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = f.g, pa = f.pa; q.setFromEuler(m.rotation); m.position.copy(p).sub(A.set(PIV * L, 0, 0).applyQuaternion(q)); qi.copy(q).invert(); let s = f.arm; if (!s || p.distanceTo(f.lp) > 0.5) { if (s && s.mask) { f.sm.material.alphaMap = s.soft; s.mask.dispose(); } s = f.arm = { height: new Float32Array(NA*NN), offset: new Float32Array(NN), c: new Float32Array(NA * NN * 3), q: new Float32Array(NA * NN * 3), d: new Float32Array(NA * NN * 3), vx: 0, vy: 0, vz: 0, a: Array.from({ length: NA }, (_, i) => ({ u: 1, d: 1, on: false })), fresh: true }; f.lp = new V3().copy(p); } { const e = Math.min(1, dt * 4), i = 1 / Math.max(dt, 1e-3); s.vx += (cl((p.x - f.lp.x) * i, -1, 1) - s.vx) * e; s.vy += (cl((p.y - f.lp.y) * i, -1, 1) - s.vy) * e; s.vz += (cl((p.z - f.lp.z) * i, -1, 1) - s.vz) * e; } f.lp.copy(p);
   xh.set(-Math.cos(f.yaw), 0, Math.sin(f.yaw)); zh.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)); const L0 = mix(mix(0.52, 0.58, pa), 0.56, g), rs = Math.sqrt(0.6 / L0) * mix(mix(1.12, 1.08, pa), 1.42, g), op = 1 - (f.br_ || 0), sl = 0.55 + 0.45 * Math.sin(f.w * 1.1), side = cl((f.yr || 0) * 0.5, -0.25, 0.25) , D_ = f.U.uN.value.image.data; f.U.uC2.value.w = rs; s.delay = Math.max(0,(s.delay || 0)-dt); s.free = 3; for (const a of s.a) if (a.u < 1) s.free--;
-  const crown = !!f.capture?.arms;
+  const crown = !!f.capture?.arms, flight=f.capture?.flight;
+  if(flight) q.setFromEuler(floorRotation.set(0,flight.yaw,flight.pitch));
   // Ease out the wider crown as the animal leaves the floor.
   f.U.uCrown.value = crown ? 1 : Math.max(0,f.U.uCrown.value-3*dt);
   for (let i = 0; i < NA; i++) { const a = s.a[i], Ls = L0 * LA[i], ln = Ls * L / (NN - 1), cp = Math.cos(PH[i]), sp = Math.sin(PH[i]), dr_ = OF[i] + 0.06 * Math.sin(f.w * 0.37 + i * 1.9), o = i * NN * 3, c = s.c; v0.set(XC + 0.018 - PIV, CY[0] + 0.003 + cp * (BH[0] * 0.95 - 0.030), sp * (BW[0] * 0.92 - 0.031)).multiplyScalar(L).applyQuaternion(q).add(p); rd.set(0, cp, sp).applyQuaternion(q); bk.set(-1, 0, 0).applyQuaternion(q);
     if (f.capture) {
+      if(flight) v0.sub(p).add(flight.ground);
       if (crown) {
         // The crown starts inside the head, tangent to its axis. Each
         // arm keeps its own sector until the web opens onto the floor.
@@ -247,18 +299,24 @@ export function octoArms(f, dt, h) { const L = f.K.len, p = f.pos, m = f.m, g = 
       }
     }
   }
-  if (crown) contacts(s,L*rs,dt*crawlRate,f.capture,h);
+  if (crown) {
+    contacts(s,L*rs,dt*crawlRate,f.capture,h);
+    if(flight) {
+      q.setFromEuler(m.rotation);
+      stream(f,flight,s,h,dt,rs);
+    }
+  }
   else if (g > .15) layerArms(s, L*rs, S(.15,.96,g), dt, f.capture);
   for (let i=0; i<NA; i++) {
     const o = i*NN*3, c = s.c;
     rd.set(0,Math.cos(PH[i]),Math.sin(PH[i])).applyQuaternion(q);
     // which way its back faces: carried along the arm without twisting, turning up where it lies on the sand
-    dd.copy(rd); for (let j = 0; j < NN; j++) { const n = o + j * 3, a0 = Math.max(0, j - 1) * 3 + o, a1 = Math.min(NN - 1, j + 1) * 3 + o; T.set(c[a1] - c[a0], c[a1 + 1] - c[a0 + 1], c[a1 + 2] - c[a0 + 2]).normalize(); if (g > 0.02 && j) dd.y += f.capture ? 1.4*S(0,3,j) : 0.5 * g * S(0.05, 0.3, t_(j)); dd.addScaledVector(T, -dd.dot(T)); if (dd.lengthSq() < 1e-6) dd.set(0, 1, 0).addScaledVector(T, -T.y); dd.normalize(); A.set(c[n], c[n + 1], c[n + 2]).sub(p).applyQuaternion(qi).multiplyScalar(1 / L); const k = i * 2 * NN * 4 + j * 4; D_[k] = A.x + PIV; D_[k + 1] = A.y; D_[k + 2] = A.z;
+    dd.copy(rd); for (let j = 0; j < NN; j++) { const n = o + j * 3, a0 = Math.max(0, j - 1) * 3 + o, a1 = Math.min(NN - 1, j + 1) * 3 + o; T.set(c[a1] - c[a0], c[a1 + 1] - c[a0 + 1], c[a1 + 2] - c[a0 + 2]).normalize(); if (g > 0.02 && j) dd.y += f.capture ? 1.4*g*S(0,3,j) : 0.5 * g * S(0.05, 0.3, t_(j)); dd.addScaledVector(T, -dd.dot(T)); if (dd.lengthSq() < 1e-6) dd.set(0, 1, 0).addScaledVector(T, -T.y); dd.normalize(); A.set(c[n], c[n + 1], c[n + 2]).sub(p).applyQuaternion(qi).multiplyScalar(1 / L); const k = i * 2 * NN * 4 + j * 4; D_[k] = A.x + PIV; D_[k + 1] = A.y; D_[k + 2] = A.z;
       // Approximate constant volume: long spans narrow, gathered ones fill out.
       const length = Math.hypot(c[a1]-c[a0],c[a1+1]-c[a0+1],c[a1+2]-c[a0+2]);
       const ratio = (a1-a0)/3 * L0*LA[i]*L/(NN-1) / Math.max(.001,length);
       D_[k+3] = mix(1,cl(Math.sqrt(ratio),.85,1.16),g*S(2,7,j));
-      A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; D_[k2 + 3] = crown ? s.contact.cover[i*NN+j] : 0; } }
+      A.copy(dd).applyQuaternion(qi); const k2 = k + NN * 4; D_[k2] = A.x; D_[k2 + 1] = A.y; D_[k2 + 2] = A.z; D_[k2 + 3] = crown ? g*s.contact.cover[i*NN+j] : 0; } }
   s.fresh = false; s.h = h; f.U.uN.value.needsUpdate = true; }
 
 // Widths measured across the arm mesh at each centreline sample, before
@@ -276,7 +334,7 @@ function contacts(s,scale,dt,motion,h) {
   };
   const {target,shift,radius,free,floor,pairs}=data;
   target.set(c);
-  const carry=Math.exp(-3*dt);
+  const carry=Math.exp(-(motion.water?14:3)*dt);
   for(let a=0;a<NA;a++) for(let j=5;j<NN;j++) {
     const i=a*NN+j,n=i*3;
     const arm=motion.arms[a], landing=arm.state==='shorten'||arm.state==='settle';
@@ -311,7 +369,7 @@ function contacts(s,scale,dt,motion,h) {
   // Let the previous crossing relax along the arm before taking
   // another step. Keep a fair curve even when the base changes side.
   for(let pass=0;pass<15;pass++) {
-    if(pass===9) smoothContacts(data,c,motion,dt);
+    if(pass===9 && !motion.water) smoothContacts(data,c,motion,dt);
     if(pass===10) limitRecoil(data,c,dt,1);
     // Spread the displacement along the muscle to avoid sharp corners.
     for(let a=0;a<NA;a++) for(let j=5;j<NN;j++){
@@ -373,6 +431,12 @@ function contacts(s,scale,dt,motion,h) {
     }
   }
   for(let i=0;i<bodies;i++) if(free[i]) c[3*i+1]=Math.max(c[3*i+1],floor[i]);
+  if(motion.water) {
+    // Transfer just the deflection. Limiting absolute velocity here
+    // would pin moving arms in space during a jet.
+    for(let n=15;n<c.length;n++) shift[n]=c[n]-target[n];
+    return;
+  }
   limitRecoil(data,c,dt,1.30);
   // Store the muscle path separately. Passive lift must settle once
   // the support moves away, without steering the next grip.
