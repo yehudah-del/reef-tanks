@@ -14,7 +14,7 @@ import { clownHome, rankClowns } from './clownhome.js';
 import { water, settle, goldie, callClient, client, cleaner, firefish } from './newfish.js';   // 2026-12-22: goldie harems, cleaning station, firefish
 import { gape } from './mouth.js';   // moving mouths
 import { gaze, EYES } from './eyes.js';   // moving eyes
-import { LIFE, nextLeg, social, pickStep, siteHold, rollTo } from './lives.js';   // 2026-12-23: feeding, resting, pairs, chases per species
+import { LIFE, nextLeg, social, pickStep, siteHold, rollTo, clamStop } from './lives.js';   // 2026-12-23: feeding, resting, pairs, chases per species
 const reefAt = (q) => { const B = bommiePlacement(), a = B.a + Math.atan2(q[0], q[1]), r = Math.hypot(q[0], q[1]); return [B.x + Math.sin(a) * r, B.z + Math.cos(a) * r]; };   // reef design x, z -> world x, z
 const CLOWN_THRU = typeof location !== 'undefined' && new URLSearchParams(location.search).get('clownrock') === '0';   // A/B: routes that do not know the rock's sides
 const CLOWN_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('clownold') === '1';   // ?clownold=1: the old random drifting (A/B)
@@ -922,6 +922,7 @@ export class FishSystem {
             const V = f.cv || (f.cv = [0, 0, 0]); let ex = (f.pos.x - qx) * 7, ey = (f.pos.y - qy) * 7, ez = (f.pos.z - qz) * 7; const e = Math.hypot(ex, ey, ez), m = 0.45; if (e > m) { ex *= m / e; ey *= m / e; ez *= m / e; } const r = Math.min(1, dt * 16); V[0] += (ex - V[0]) * r; V[1] += (ey - V[1]) * r; V[2] += (ez - V[2]) * r; f.pos.set(qx + V[0] * dt, qy + V[1] * dt, qz + V[2] * dt);
           } else if (f.gl) { const ex = f.pos.x - hx0, ey = f.pos.y - hy0, ez = f.pos.z - hz0, e = Math.hypot(ex, ey, ez), m = 4 * f.size * dt; if (e > m) f.pos.set(hx0 + ex * m / e, hy0 + ey * m / e, hz0 + ez * m / e); }   // goldies: eased out of a coral's hull over a few frames, not in one
         }
+        if (this.tank) clamStop(f, dt);   // the last word: no body inside a giant clam (src/lives.js)
         if (f.home) { const o = f.i * 4;
           sw[o] = f.phase; sw[o + 1] = f.bend; sw[o + 2] = f.beat; sw[o + 3] = f.pphase;
           sw2[o] = f.pamp; sw2[o + 1] = f.spread; sw2[o + 2] = md.median ? f.mph : f.seed; sw2[o + 3] = md.flow && !md.pelFold ? (f.drag || 0) : (f.pelOpen || 0);
