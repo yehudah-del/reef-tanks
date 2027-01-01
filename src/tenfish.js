@@ -1,3 +1,4 @@
+import { NEW40, LIFE40 } from './forty.js';
 import { pure } from './water.js';
 // WHERE THE TEN NEW FISH GO (builds/new10/ROUTE.md). Bodies, skins and strokes are the tank's own (src/fish.js); habits after motion/new10.md. No reef here, so 'close to shelter' becomes 'close to the sand'.
 import * as THREE from 'three';
@@ -33,14 +34,14 @@ export const HOME = {
   hawkfish: { n: 2, c: [1.8, 1.2], r: 1.0, y: [0, 0], floor: true, dart: true },                                                         // perches, then darts
   xmaswrasse: { n: 2, c: [0, 0], r: 3.0, y: [0.3, 1.8], rest: 0.03, hold: [0.3, 0.8], go: [0.75, 1.15] },
 };
-Object.assign(HOME, HOME12);
+Object.assign(HOME, HOME12); const F40 = new Set(NEW40.map((s) => s.id)); for (const s of NEW40) HOME[s.id] = { n: s.beh.count, c: [0, 0], r: Math.min(3, s.beh.range * 0.5), y: [Math.max(0.1, s.beh.depth[0]), Math.min(2, s.beh.depth[1])], rest: (LIFE40[s.id] || {}).hold || 0.1, hold: [1, 4], go: [0.7, 1.15] };
 // PURE COLOUR: where sun met a red or yellow back the light ran past what a screen can show and the tone curve turned it pink. The strongest of the three colours now rolls off softly and the other two follow, so red stays red
 export { pure };
 // THE PRISM TANK (prism.html, 2026-12-29): three kinds, two old ones among them. prism = strength, layer nm, spread between scales nm, light inside the scale (src/water.js PRISM_GLSL)
 const PRISM = { parrot: { n: 2, p: [0.8, 440, 80, 0.6], w: { c: [0, 0], r: 2.0, y: [0.6, 1.5], rest: 0.2, hold: [1.5, 3], go: [0.7, 1.0] } }, bluedamsel: { n: 4, p: [1.3, 475, 70, 0.6], w: { c: [0.8, 0.8], r: 1.4, y: [0.3, 1.1], rest: 0.35, hold: [0.6, 2.5], go: [0.5, 1.2], short: 1.0 } }, queenangel: { n: 2, p: [0.9, 440, 85, 0.6], w: { c: [-0.4, 0.2], r: 2.0, y: [0.6, 1.5], rest: 0.25, hold: [1, 3], go: [0.6, 1.0], with: [1.1, 0.8] } } };
 export async function tenFish({ scene, renderer, Q }) {
   if (window.PRISM) { const o = (Q.get('prism') || '').split(',').filter(Boolean).map(Number); for (const s of SPECIES) { const k = PRISM[s.id]; if (!k) continue; HOME[s.id] = { ...k.w, n: k.n }; s.prism = k.p.map((v, i) => o[i] === undefined ? v : o[i]); s.beh = { ...s.beh, count: +(Q.get('n') || k.n) }; } }
-  const only = Q.get('fish') ? Q.get('fish').split(',') : null, ids = (window.PRISM ? Object.keys(PRISM) : TEN.filter((s) => only || !!HOME12[s.id] === !!window.TWELVE /* tank12.html shows the twelve of 2026-12-31, tank10.html the twenty */).map((s) => s.id)).filter((i) => !only || only.includes(i)); if (!window.PRISM) for (const s of TEN) s.beh.count = +(Q.get('n') || HOME[s.id].n);
+  const only = Q.get('fish') ? Q.get('fish').split(',') : null, ids = (window.PRISM ? Object.keys(PRISM) : TEN.filter((s) => only || !F40.has(s.id) && !!HOME12[s.id] === !!window.TWELVE /* tank12.html shows the twelve of 2026-12-31, tank10.html the twenty */).map((s) => s.id)).filter((i) => !only || only.includes(i)); if (!window.PRISM) for (const s of TEN) s.beh.count = +(Q.get('n') || HOME[s.id].n);
   const FS = new FishSystem(scene, renderer); await FS.build(null, (s) => ids.includes(s.id)); for (const g of FS.groups) pure(g.im.material); const st = { low: 0 };
   const pick = (f, w) => { for (let t = 0; t < 30; t++) { const a = R() * 6.2832, d = Math.sqrt(R()) * w.r; let x = w.c[0] + Math.cos(a) * d, z = w.c[1] + Math.sin(a) * d; if (w.short) { const l = Math.hypot(x - f.pos.x, z - f.pos.z); if (l > w.short) { x = f.pos.x + (x - f.pos.x) / l * w.short; z = f.pos.z + (z - f.pos.z) / l * w.short; } } if (t < 25 && Math.hypot(x - f.pos.x, z - f.pos.z) < Math.min(w.r * 0.7, 0.4 + f.size * 2) * (w.short ? 0.4 : 1)) continue; f.tgt.set(x, sandY(x, z) + f.size * 0.4 + U(w.y), z); return; } };
   for (const g of FS.groups) { const w = HOME[g.sp.id]; g.fish.forEach((f, i) => { f.w = w; f.fresh = false; f.hang = 0; pick(f, w); f.pos.copy(f.tgt); pick(f, w); f.yaw = Math.atan2(-(f.tgt.z - f.pos.z), f.tgt.x - f.pos.x); f.timer = 3 + R() * 5; f.spd = 1; f.lead = null; f.tp = 0.86 + 0.28 * ((i * 0.618 + g.sp.id.length * 0.13) % 1) + (R() - 0.5) * 0.02;   /* spaced, not thrown: two of a kind could land on the same rhythm */ f.rx = 0.4 + R() * 1.2; f.solo = 0; f.away = 6 + R() * 22; f.wait = 0; f.ch = w.charge ? U(w.charge) : 0;

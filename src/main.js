@@ -242,6 +242,10 @@ function pickAt(cx, cy) {
     const m = Math.hypot(sx - cx, sy - cy) / rad; if (m < 1 && (!best || m < bs)) { best = q; bs = m; } }
   return best;
 }
+// the name under the mouse (src/hovername.js): only a fish the eye can see, and the mouse must be on its body, not near it
+if (TANK) import('./hovername.js').then(({ hoverName }) => { window.HOVER = hoverName(canvas, (cx, cy) => { if (!fish || !fish.all) return null; let best = null, bs = 1e9; const k = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+  for (const q of BIGS ? [...fish.all, ...BIGS.all] : fish.all) { if (!q.home || q.pos.y < -20) continue; tmp2.copy(q.pos).project(camera); if (tmp2.z > 1 || tmp2.z < -1) continue; const d = camera.position.distanceTo(q.pos), r = Math.max(14, q.size * 0.5 * k / Math.max(0.2, d)); if (Math.hypot((tmp2.x + 1) / 2 * innerWidth - cx, (1 - tmp2.y) / 2 * innerHeight - cy) < r && d < bs && !(doc && doc.sees && !doc.sees(camera.position, q.pos, 0.06))) { best = q; bs = d; } }
+  return best && { key: best, name: best.sp.name, latin: best.sp.latin }; }); }).catch((e) => console.warn('hover', e));
 function pickNextKind() {
   const cur = cam.target ? cam.target.sp.id : null; let best = null, bs = -1e9;
   for (const q of fish.all) { if (!q.home || q.pos.y < -20 || q.sp.id === cur) continue; tmp2.copy(q.pos).project(camera); const on = tmp2.z < 1 && Math.abs(tmp2.x) < 0.95 && Math.abs(tmp2.y) < 0.95;
@@ -800,7 +804,7 @@ async function placeAnemones(soloOnly) {   // soloOnly: return the tank's anemon
       DESIGN_LOG.push(['bta', off]); if (off < 0) { console.warn('design: anemone has no seat at', x, z); continue; }
       scene.add(m); addSolid(m); hosts.push({ x: m.position.x, y: m.position.y + bb.min.y * s, z: m.position.z, r: wid / 2, h: (bb.max.y - bb.min.y) * s }); }
     if (V2 && Q.get('debris') !== '0' && Q.get('farreef') !== '0') try { const K = (l, r) => l.map((o) => { const [x, z] = dW(o[0], o[1]); return [x, z, r]; });
-      const d_ = await (await import('./debris.js')).buildDebris({ underwater, floorY, sandY, ok: (window.MASS_DBG && window.MASS_DBG.ok) || [], frame: bommiePlacement(), phone: PHONE, gardens: REEF.gardens, k: +(Q.get('debk') || 1),
+      const d_ = await (await import('./debris.js')).buildDebris({ underwater, floorY, sandY, ok: (window.MASS_DBG && window.MASS_DBG.ok) || [], frame: bommiePlacement(), phone: PHONE, gardens: REEF.gardens, k: +(Q.get('debk') || 1), bare: Q.get('rubble') !== '1',
         keep: [...K(REEF.conchs, 0.34), ...REEF.shells.map((o) => [...dW(o[1], o[2]), o[3] * 0.5])] }); scene.add(d_.mesh); SMALL.geo = d_.shells; joinSmall(); window.DEBRIS_DBG = d_.info; } catch (e) { console.error('debris', e); }
     else try { const rb_ = (await import('./seabed.js')).buildRubble({ THREE, underwater, floorY, sandY, ok: (window.MASS_DBG && window.MASS_DBG.ok) || [], frame: bommiePlacement(), map: world.sandMat.map, phone: PHONE, Q, gardens: REEF.gardens }); if (rb_) scene.add(rb_); } catch (e) { console.error('rubble', e); }
     if (REEF.soft && REEF.soft.length) try { const L_ = REEF.soft.map((o) => { const [wx, wz] = dW(o.x, o.z); return { ...o, x: wx, z: wz }; }), S_ = (await import('./softcoral.js')).buildSoft({ THREE, underwater, ground: floorY, phone: PHONE, Q, list: L_ });   // toadstools and pulsing xenia (v250)

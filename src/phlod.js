@@ -19,7 +19,7 @@ export async function installLod({ THREE, scene, renderer, camera, px, E, scaleO
   LOD.two = F2 === 'models/phlod2';
   const buf = await fetch(F2 + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).catch(() => fetch(F2 + '.wasm').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('phlod ' + r.status)))));
   const hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = (4 + hl + 3) & ~3;
-  const seen = new Set();
+  const seen = new WeakSet();   // weak: fish that take turns on phones come and go (src/latefish.js)
   // ONE LIGHTER SHAPE FOR GOOD (2026-12-22, owner on v223: "only 30 fps"): the fixed levels of v221 put 587k triangles / 526k corners a frame through the phone (197k in v220); five corals with thousands of
   // tips were 2/3 of it. tools/phfix_build.mjs: their points are moved, so tips stay round. Phones only; the piece never changes shape after loading.
   if (fix) for (const FX of F2 === 'models/phlod2' ? ['models/phfix2', 'models/phfix'] : ['models/phfix']) { try { const fb = await fetch(FX + '.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).catch(() => fetch(FX + '.wasm').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('phfix ' + r.status))))), fl = (LOD.vbuf = fb, new DataView(fb).getUint32(0, true)), fh = JSON.parse(new TextDecoder().decode(new Uint8Array(fb, 4, fl))), f0 = (4 + fl + 3) & ~3; LOD.fixed ||= 0; LOD.views = fh._views; LOD.v0 = f0;

@@ -32,7 +32,7 @@
 <script>window.EARLY_PACK = {}; { const q = new URLSearchParams(location.search), u = navigator.userAgent, loc = true; if ((/iPhone|iPad|iPod|Android/i.test(u) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(u))) && q.get('pack') !== '0' && typeof DecompressionStream !== 'undefined') { const G = /*packs*/["a","b1","b2","b3","b4","b5","b6","b7","b8","b9"], get = (g) => fetch('models/pack/reef2_' + g + (loc ? '.bin' : '.wasm')).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); let first = [];
   G.forEach((g, i) => { const p = i < 3 ? get(g) : Promise.race([Promise.allSettled(first), new Promise((r) => setTimeout(r, 1500))]).then(() => get(g)); if (i < 3) first.push(p); (EARLY_PACK[g] = p).catch(() => {}); }); } /* tables and fish first: the phone builds the fish while the corals still come in */ }</script>
 <link rel="modulepreload" href="src/main.js">
-<link rel="modulepreload" href="src/ui.js">
+<link rel="modulepreload" href="src/ui.js"><link rel="modulepreload" href="src/forty.js"><link rel="modulepreload" href="src/hovername.js">
 <link rel="modulepreload" href="src/mouth.js">
 <link rel="modulepreload" href="src/softfocus.js">
 <link rel="modulepreload" href="src/relaxviews.js">
@@ -94,7 +94,8 @@
 <script>window.TANK = true; window.MASS = true; window.REEF2 = true;
 // all 41 kinds, 64 fish as before (owner 2026-12-27: 'I want all fish at all time'); the second list joins after opening (src/latefish.js)
 window.ROOM_COUNTS = { emperor: 1, french: 2, regal: 1, clown: 3, bluetang: 2, powderblue: 1, yellowtang: 2, longnose: 2, copperband: 1, clowntrigger: 1, humbug: 3, gramma: 1, bluedamsel: 2, lionfish: 1, goldief: 4, goldiem: 1, cleaner: 2, firefish: 2, queentrigger: 1, queenangel: 1, blueface: 1 };
-window.LATE_COUNTS = { moorish: 2, flame: 2, mandarin: 1, tusk: 1, miniata: 1, parrot: 1, moonwrasse: 1, cowfish: 1, clowntang: 1, masked: 2, picasso: 1, achilles: 1, bicolor: 2, foxface: 2, banner: 2, boxfish: 1, sweetlips: 2, banggai: 3, hawkfish: 1, xmaswrasse: 1, batfish: 2, birdwrasse: 1, sailfin: 1, naso: 1, undulate: 1, squirrel: 2, kasmira: 3, chromis: 5, coris: 1, trevally: 1, puffer: 1, napoleon: 1 };</script>
+window.LATE_COUNTS = { moorish: 2, flame: 2, mandarin: 1, tusk: 1, miniata: 1, parrot: 1, moonwrasse: 1, cowfish: 1, clowntang: 1, masked: 2, picasso: 1, achilles: 1, bicolor: 2, foxface: 2, banner: 2, boxfish: 1, sweetlips: 2, banggai: 3, hawkfish: 1, xmaswrasse: 1, batfish: 2, birdwrasse: 1, sailfin: 1, naso: 1, undulate: 1, squirrel: 2, kasmira: 3, chromis: 5, coris: 1, trevally: 1, puffer: 1, napoleon: 1,
+  /* the forty of 2026-12-31 (src/forty.js) */ auriga: 2, raccoon: 2, saddleback: 1, ornate: 2, pyramid: 3, redfin: 2, coralbeauty: 1, lemonpeel: 1, majestic: 1, koran: 1, yellowbar: 1, rockbeauty: 1, titan: 1, redtooth: 2, pinktail: 1, convict: 3, orangeband: 1, kole: 1, purpletang: 2, unicorn: 1, sixbar: 1, checker: 1, sixline: 1, bulletparrot: 1, peacock: 1, lyretail: 1, panther: 1, soldier: 2, sergeant: 3, threespot: 2, pajama: 2, porkfish: 2, frenchgrunt: 3, drum: 1, lookdown: 2, goldtrevally: 1, valentini: 1, filefish: 2, goatfish: 2, bigeye: 1 };</script>
 <script type="module" src="./src/main.js"></script>
 <script type="module" src="./src/studio.js"></script>
 </body>

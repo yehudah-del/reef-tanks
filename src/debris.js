@@ -5,7 +5,7 @@ import { rockTops } from './rockskin.js';
 const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export const gravel = (x, y) => 1 - smooth(-0.95, -0.15, Math.sin(x * 0.93 + 1.4 * Math.sin(y * 0.61 + 0.8)) + 0.7 * Math.sin(y * 1.37 + 1.1 * Math.sin(x * 0.83)) + 0.35 * Math.sin(x * 2.9 - y * 2.3));
 const get = () => fetch('models/debris.bin').then((r) => r.ok ? r : fetch('models/debris.wasm')).catch(() => fetch('models/debris.wasm')).then((r) => { if (!r.ok) throw new Error('debris ' + r.status); return r.arrayBuffer(); });
-export async function buildDebris({ underwater, floorY, sandY, ok, frame, phone, gardens, keep = [], k = 1 }) {
+export async function buildDebris({ underwater, floorY, sandY, ok, frame, phone, gardens, keep = [], k = 1, bare = false }) {
   const buf = await get(), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o = 4 + hl;
   const read = (h) => ({ ...h, l: h.l.map((l) => ({ n: l.n, i: l.i, P: new Float32Array(buf, o + l.p, l.n * 3), N: new Float32Array(buf, o + l.nm, l.n * 3), U: new Float32Array(buf, o + l.u, l.n * 2), X: new Uint16Array(buf, o + l.x, l.i) })) });
   const coral = head.filter((h) => h.kind === 'coral').map(read), shell = head.filter((h) => h.kind === 'shell').map(read);
@@ -20,8 +20,9 @@ export async function buildDebris({ underwater, floorY, sandY, ok, frame, phone,
     for (let i = 0; i < g.n; i++) { const X = x + Y[i * 3], Z = z + Y[i * 3 + 2], H = Y[i * 3 + 1] + dy; O.P.push(X, y + H, Z); v.set(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]).applyMatrix4(m); O.N.push(v.x, v.y, v.z);
       if (tint) O.U.push(u0 + g.U[i * 2] * us, v0 + g.U[i * 2 + 1] * us); else O.U.push(g.U[i * 2], g.U[i * 2 + 1]); const s = b * (0.38 + 0.62 * smooth(-0.004, 0.035, H)); O.C.push(tn[0] * s, tn[1] * s, tn[2] * s); }   // darker where it meets the sand
     { const du = x - frame.x, dv = z - frame.z, X_ = O.X[(du > 0 ? 1 : 0) + (dv > 0 ? 2 : 0)]; for (let i = 0; i < g.i; i++) X_.push(b0 + g.X[i]); } done.push([x, z, L]); return true; };
-  const N = phone ? 190 : 380, NS = phone ? 12 : 26; let n = 0, ns = 0, t = 0;
-  while (n < N && t++ < 9000) { let x, z; if (R() < 0.42) { const g = gardens[Math.floor(R() * gardens.length)]; [x, z] = W(g[0] + nr() * g[2] * 1.1, g[1] + nr() * g[2] * 1.1); } else { const a = R() * 6.283, r = 1.9 + 4.6 * Math.sqrt(R()); [x, z] = W(Math.sin(a) * r * 1.15, Math.cos(a) * r); if (R() > 0.05 + 0.95 * gravel(x, z)) continue; }
+  // 2026-12-31, owner: 'take away the rubble it looks messy': no more broken branches, only the little shells. ?rubble=1 = as before
+  const N = !bare ? phone ? 190 : 380 : 0, NS = phone ? 12 : 26; let n = 0, ns = 0, t = 0;
+  while ((bare ? ns < NS : n < N) && t++ < 9000) { let x, z; if (R() < 0.42) { const g = gardens[Math.floor(R() * gardens.length)]; [x, z] = W(g[0] + nr() * g[2] * 1.1, g[1] + nr() * g[2] * 1.1); } else { const a = R() * 6.283, r = 1.9 + 4.6 * Math.sqrt(R()); [x, z] = W(Math.sin(a) * r * 1.15, Math.cos(a) * r); if (R() > 0.05 + 0.95 * gravel(x, z)) continue; }
     const many = 1 + Math.floor(R() * R() * 8), yaw = R(); for (let i = 0; i < many && n < N; i++) { const L = 0.045 + 0.15 * Math.pow(R(), i ? 3.2 : 1.6); if (put(coral[Math.floor(R() * coral.length)], x + nr() * 0.26, z + nr() * 0.26, L, 0.22 + 0.3 * R(), TINT[Math.floor(R() * TINT.length)])) n++; }
     if (ns < NS && R() < 0.3 && put(shell[Math.floor(R() * shell.length)], x + nr() * 0.3, z + nr() * 0.3, 0.05 + 0.05 * R(), 0.2 + 0.15 * R(), null)) ns++; }
   // one piece of the pile a quarter of the reef, sharing the same corners: quarters outside the picture are skipped

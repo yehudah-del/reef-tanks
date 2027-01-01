@@ -1,6 +1,6 @@
 // HOW THE NEW TWENTY LIVE IN REEF ROOM 2 (2026-12-27, owner: all 41 kinds at once). Habits: motion/new10.md, motion/new10b.md. Pairs, stops and quarrels run through src/lives.js, sites too;
 // two kinds have a way of life of their own here: the mandarin on the rubble and the hawkfish on its corals. Their places come from the real surfaces (tools/tenplaces.mjs), so they always truly stand on something.
-import { PLACES } from './tenplaces.js'; import { LIFE12 } from './twelve.js';
+import { PLACES } from './tenplaces.js'; import { LIFE12 } from './twelve.js'; import { LIFE40 } from './forty.js';
 const R = Math.random, U = (a) => a[0] + R() * (a[1] - a[0]), cl = (v, a, b) => Math.max(a, Math.min(b, v)), wr = (a) => Math.atan2(Math.sin(a), Math.cos(a)), sm = (u) => u * u * (3 - 2 * u);
 const SURGEONS = ['clowntang', 'achilles', 'powderblue', 'bluetang'];
 export const LIFE10 = {
@@ -19,7 +19,7 @@ export const LIFE10 = {
   sweetlips: { site: { kinds: ['tablec', 'elk', 'lbrain', 'staghorn'], up: [0.5, 0.95], r: 0.9, dart: [40, 120], chase: [1e8, 1e9] } },   // by day they hang over a table coral in a loose group
   banggai: { site: { at: 'bta', kinds: [], up: [0.9, 2.6], r: 2.2, dart: [6, 20], chase: [60, 160] } },      // over the anemone they shelter in
 };
-Object.assign(LIFE10, LIFE12);   // the twelve of 2026-12-30 (motion/new12.md)
+Object.assign(LIFE10, LIFE12, LIFE40);   // the twelve of 2026-12-30 (motion/new12.md)
 export const PLACE = PLACES;
 export const LOG10 = { hops: 0, darts: 0, pecks: 0 };
 function still(f, dt, S, g, v) { f.lift = 0; f.gait = Math.max(0.03, v / f.sp.beh.speed); f.speed = Math.max(v, 0.005); S.stroke(f, g.md, f.sp.beh, dt, 0, 0, 0); f.speed = Math.max(v, 0.005); f.home = S.tank; f.tgt.copy(f.pos); }
