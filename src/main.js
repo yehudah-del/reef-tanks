@@ -3,7 +3,7 @@ import { cleanBar } from './ui.js'; import { visits } from './visits.js'; import
 import { feed, yawn } from './mouth.js';   // one-fish page: Bite and Yawn buttons
 import { softFocus } from './softfocus.js';
 import { evenClock, steadyRate, sharpPace } from './relaxviews.js';   // motion that stays even when frames do not
-import { U, DAY, moodAt, bakeCaustics, makeDome, makeMotes, makeRays, makeFinish, underwater } from './water.js';
+import { CALM, U, DAY, moodAt, bakeCaustics, makeDome, makeMotes, makeRays, makeFinish, underwater } from './water.js';
 import { REEF, V2, RF } from './reefdesign.js';
 import { FAR, buildFarReef } from './farreef.js';
 import { initSound } from './sound.js';
@@ -1014,7 +1014,7 @@ async function placeMushrooms() {
   if (AUTHORED) { for (const [x, z, h, form, rad] of REEF.mushrooms) { const [wx, wz] = dW(x, z), wy = T.y + h; let b = null, bd = 0.6; for (const w of walls) { const d = Math.hypot(w.x - wx, w.y - wy, w.z - wz); if (d < bd) { bd = d; b = w; } } if (b) seeds.push({ ...b, form, rad }); DESIGN_LOG.push(['mush', b ? +bd.toFixed(2) : -1]); }
     if (towerM) { const ty = new THREE.Box3().setFromObject(towerM).min.y; for (const [x, z, h, form, rad] of REEF.mushTower) { const [wx, wz] = dW(x, z); let b = null, bd = 0.6; for (const w of tWalls) { const d = Math.hypot(w.x - wx, w.y - ty - h, w.z - wz); if (d < bd) { bd = d; b = w; } } if (b) seeds.push({ ...b, form, rad, on: tWalls }); DESIGN_LOG.push(['mushT', b ? +bd.toFixed(2) : -1]); } } }
   else for (let k = 0; k < 400 && seeds.length < NC && walls.length; k++) { const w = walls[(rnd() * walls.length) | 0]; if (seeds.every((s) => Math.hypot(s.x - w.x, s.y - w.y, s.z - w.z) > 0.8)) seeds.push(w); }
-  const mats = texs.map((map) => underwater(new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 0.75, metalness: 0, color: new THREE.Color().setScalar(+(Q.get('mushlit') || 1.5)), emissive: new THREE.Color().setScalar(+(Q.get('mushfill') || 0.45)), emissiveMap: map })));   // tank light first; a small fill so shaded walls don't go black
+  const mats = texs.map((map) => underwater(new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, roughness: 0.75, metalness: 0, color: new THREE.Color().setScalar(+(Q.get('mushlit') || (CALM ? 0.95 : 1.5))), emissive: new THREE.Color().setScalar(+(Q.get('mushfill') || (CALM ? 0.22 : 0.45))), emissiveMap: map }), { vib: true }));   // tank light first; a small fill so shaded walls don't go black
   // PATCH COLOURS (owner 2026-12-21 'sparse'): each patch is one clone in a real disc colour (red / violet / blue Discosoma); the fill light takes the colour too
   const MUSH_FORM = { red: [1.75, 0.62, 0.55], violet: [1.2, 0.68, 1.6], blue: [0.62, 0.92, 1.6] };
   for (const m of mats) { const ob = m.onBeforeCompile, ck = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = (sh, r) => { ob(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor;\n#endif'); }; m.customProgramCacheKey = () => ck + 'mushcol'; }

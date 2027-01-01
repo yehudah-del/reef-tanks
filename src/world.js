@@ -11,7 +11,7 @@ import { CARPET_RIM, CARPET_RIM_NOTCH } from './coral_carpet_rim.js';
 import { FAN_DEPTH } from './fanclear.js';
 import { AUTHORED as AUTH0, REEF, V2, RF } from './reefdesign.js';
 import { buildPrototypes, PALETTE, rngFrom, CARPET_KINDS, sandTexture, rockTexture, coralTexture, fanTexture } from './corals.js';
-import { underwater, U } from './water.js';
+import { CALM, underwater, U } from './water.js';
 import { LOOK } from './fish.js';
 import { scanParts, mirrored, cardMaterial } from './scan.js';
 import { PHONE, PCF, shrinkTex } from './phone.js';
@@ -1930,7 +1930,7 @@ export class World {
     // that CEILING, not more: tip (aSway 1.4 in fan()) +-1.5 % of height sideways, +-2 % through the face, 1.5 rad/s (0.24 Hz, ~4 s).
     // Undo: drop `sway` here. 2026-11-12 had it off (fan vs rock 1.6-2.1 px a step under 4.8 px noise).
     // v140 (owner 2026-11-24, after seeing v139: "make them sway a little bigger"): x1.75 = +-2.6 % sideways, +-3.5 % through the face (above the video's ceiling, his call).
-    const fanMat = underwater(new THREE.MeshStandardMaterial({ map: ft, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8 }), { glow: 0.30, caustic: 0.6, coral: true, flat: true, sway: [0.019, 0.025, 1.5] });
+    const fanMat = underwater(new THREE.MeshStandardMaterial({ color: new THREE.Color().setScalar(CALM ? (PHONE ? 0.7 : 0.45) : 1), map: ft, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.8 }), { glow: 0.30, caustic: 0.6, coral: true, flat: true, sway: [0.019, 0.025, 1.5] });
     // Fable Part F: a net lets light through, so no dark back face: diffuse with abs(N.L) instead of max(N.L, 0) (fan only)
     { const prev = fanMat.onBeforeCompile, key = fanMat.customProgramCacheKey, A = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
       fanMat.onBeforeCompile = (sh, r) => { if (prev) prev.call(fanMat, sh, r); const ch = THREE.ShaderChunk.lights_physical_pars_fragment;
