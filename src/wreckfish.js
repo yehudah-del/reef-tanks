@@ -7,7 +7,7 @@ import { buildSchool } from './school.js';
 import { underwater } from './water.js';
 import { PHONE } from './phone.js';
 import { sharks } from './shark.js'; import { pickStep } from './lives.js';
-const O = [-13.4, 0, -5], N = [136, 75, 50], C = 0.2, R = Math.random, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const O = [-13.4, 0, -5], N = [136, 75, 58], C = 0.2, R = Math.random, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 let F = null; const cell = (i, j, k) => F[(cl(k, 0, N[2] - 1) * N[1] + cl(j, 0, N[1] - 1)) * N[0] + cl(i, 0, N[0] - 1)] / 50;
 export function wood(x, y, z) { const a = (x - O[0]) / C - 0.5, b = (y - O[1]) / C - 0.5, c = (z - O[2]) / C - 0.5, i = Math.floor(a), j = Math.floor(b), k = Math.floor(c), u = a - i, v = b - j, w = c - k, l = (p, q, t) => p + (q - p) * t;
   const ex = Math.max(0, -a, a - N[0], -c, c - N[2], b - N[1]) * C; return ex + l(l(l(cell(i, j, k), cell(i + 1, j, k), u), l(cell(i, j + 1, k), cell(i + 1, j + 1, k), u), v), l(l(cell(i, j, k + 1), cell(i + 1, j, k + 1), u), l(cell(i, j + 1, k + 1), cell(i + 1, j + 1, k + 1), u), v), w); }

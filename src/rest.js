@@ -30,6 +30,8 @@ const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4
 function samples(geo) {   // up to 260 surface points of the model (local space), its foot mask and its base mask
   if (geo._restPts) return geo._restPts; const P = geo.attributes.position, step = Math.max(1, Math.floor(P.count / 260)), pts = []; let y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < P.count; i += step) { const y = P.getY(i); pts.push(P.getX(i), y, P.getZ(i)); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // a coral with thousands of twigs on one thin stalk (tabl6) had no sampled point in its foot and was left out as 'floating': its real foot corners are added
+  { const yf = y0 + FOOT * (y1 - y0); let n = 0; for (let k = 1; k < pts.length; k += 3) if (pts[k] < yf) n++; if (n < 3) { const f = []; for (let i = 0; i < P.count; i++) if (P.getY(i) < yf) f.push(i); const st = Math.max(1, Math.floor(f.length / 16)); for (let j = 0; j < f.length; j += st) pts.push(P.getX(f[j]), P.getY(f[j]), P.getZ(f[j])); } }
   const foot = [], base = []; for (let k = 0; k < pts.length; k += 3) { foot.push(pts[k + 1] < y0 + FOOT * (y1 - y0)); base.push(pts[k + 1] < y0 + BASE_H * (y1 - y0)); }
   return (geo._restPts = { pts, foot, base, H: y1 - y0 });
 }

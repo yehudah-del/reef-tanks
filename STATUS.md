@@ -5,6 +5,7 @@
 - Review big.html?kind=octo&orbit=1&swim=1 for early takeoff. The regular card starts with 11 seconds of crawling. Frighten starts a swim from the floor. Keep &oneArm=1 and &capture=film for separate studies.
 - Checked touchdown from a fixed side view against the sand. Run node tools/check_octo.mjs and node tools/check_octo_contacts.mjs for crawling. Add --swim to the second command for timing, attachment of all eight arm bases and sliding across the sand. The 80-second viewer test recorded four landings with no measured slide or deep overlap in the sampled arm curves. This does not test every skin triangle.
 - Assets octopus checked on desktop and simulated phone. The full tank suite was not rerun for this viewer change. No physical iPhone test.
+- 2027-01-01: five new corals in both tanks, approved by the owner: elkhorn (src/elk6.js), staghorn on one shared base, finger, table, honeycomb domes (models/coral/*6*.glb; the Wreck stands them with src/six.js). ?six=0&elk6=0 shows the old ones. The anemone and the pale bush are still the old ones.
 - 2026-12-30: first plain-HTML copy of all three pages, the same versions the owner was using that day. All three open without errors at computer and phone size (simulated phone, not a real iPhone).
 - The owner's earlier private pages are separate copies. Changes here do not reach them.
 
