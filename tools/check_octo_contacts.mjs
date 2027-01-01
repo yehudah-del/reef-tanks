@@ -23,6 +23,7 @@ try {
     f.arm=null;
     const widths=[39,33,29,28.5,26.6,23.9,22.3,20.2,18.7,17.1,14.7,13,11.5,9.8,8.6,7,5.4,4.4,3.1,2.2];
     const rows=Array.from({length:8},()=>new Float32Array(40*4));
+    let rootFlip=0, folded=0, bellyDepth=0;
     let rootRadius=0, duration=0, landingSlip=0;
     // Compare actual path length along each arm, independent of
     // foreshortening in the camera or folding at the tip.
@@ -52,7 +53,8 @@ try {
       // space, including the frames when the tips first touch sand.
       if(flying) for(let a=0;a<8;a++) {
         const n=40*a*4;
-        const distance=Math.hypot(tex[n]-.17,tex[n+1],tex[n+2]);
+        const lift=f.U.uRest.value;
+        const distance=Math.hypot(tex[n]-.17-.57*lift.x,tex[n+1]-.57*lift.y,tex[n+2]-.57*lift.z);
         rootRadius=Math.max(rootRadius,distance);
         if(distance>.085) throw Error('detached arm '+a+' at frame '+frame);
       }
@@ -125,6 +127,41 @@ try {
             ((1-t)*width(j)+t*width(Math.min(19,j+1)));
         }
       }
+      // Check the direction of the skin as well as its axis. At a
+      // reversal two neighboring rows of suckers can swap sides.
+      // Also check the thick underside of the mantle at x=.35 in
+      // model space, including breathing, bend, sway and support.
+      const bend=f.U.uB.value, rest=f.U.uRest.value, ch=f.U.uC2.value;
+      const gb=Math.min(1,Math.max(0,-bend.x/1.5)), pivot=.225-.017*gb;
+      const angle=bend.x+.10*ch.y, size=1+bend.y+.07*gb;
+      const dx=.35-pivot-.015*gb-Math.min(0,bend.y)*.06875;
+      const dy=.012-.003*1.095*size;
+      const bx=pivot+Math.cos(angle)*dx-Math.sin(angle)*dy+rest.x;
+      const by=-.012+Math.sin(angle)*dx+Math.cos(angle)*dy+rest.y;
+      const u=.115/.195;
+      const bz=bend.w*.075*u*u*(3-2*u)+rest.z;
+      for(let a=0;a<8;a++) {
+        const start=a*160;
+        for(let n=start+80;n<start+88;n+=4) {
+          const dot=tex[n]*tex[n+4]+tex[n+1]*tex[n+5]+tex[n+2]*tex[n+6];
+          if(dot<0) rootFlip++;
+        }
+        const row=rows[a];
+        for(let ring=6;ring<20;ring++) {
+          const n=start+4*ring;
+          const d=Math.hypot(tex[n]-bx,tex[n+1]-by,tex[n+2]-bz);
+          bellyDepth=Math.max(bellyDepth,(.094*1.095*size-d)*f.K.len);
+        }
+        for(let i=0;i<row.length;i+=4) {
+          // Segments from one arm can intersect too. Leave space
+          // for a normal continuous bend of three rings.
+          for(let j=i+36;j<row.length;j+=4) {
+            const x=row[i]-row[j],y=row[i+1]-row[j+1],z=row[i+2]-row[j+2];
+            const gap=row[i+3]+row[j+3];
+            if(x*x+y*y+z*z<.49*gap*gap) folded++;
+          }
+        }
+      }
       let ratio=1;
       for(let a=0;a<8;a++) for(let b=0;b<a;b++) {
         const u=rows[a],v=rows[b];
@@ -137,7 +174,7 @@ try {
       if(ratio<.75) deep++;
       if(ratio<worst) { worst=ratio; worstFrame=frame; }
     }
-    return {flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
+    return {rootFlip,folded,bellyDepth,flights,landings,openingChange,landingSlip,rootRadius,high,held,slip,deep,worst,worstFrame,peakTip,peakArm,settled:settled.size};
   },swim);
   console.log(result);
   if(swim) assert(result.flights>=3 && result.landings>=3 && result.high>.7,'missing swim or landing');
@@ -145,6 +182,9 @@ try {
   assert(result.landingSlip<.001,'sliding on touchdown');
   assert(result.held>0 && result.slip<1e-6,'loaded patch moved');
   assert(result.settled>=2,'loose arms should rise and settle after crossings');
+  assert(result.rootFlip===0,'skin flipped at the base of an arm');
+  assert(result.folded===0,'arm folded through itself');
+  assert(result.bellyDepth<.002,'arm passed into the mantle');
   assert(result.deep===0,'deep arm intersection');
   assert(result.peakTip<.5 && result.peakArm<1.6,'sudden recoil after contact');
 } finally {
